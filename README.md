@@ -145,3 +145,28 @@ HospitalPatient.Integrations
 - [V0.1 开发实施计划](docs/DEVELOPMENT_PLAN.md)
 
 > 当前阶段：患者小程序商业级 Mock 产品模型建设阶段。
+
+
+## 医院排班管理后台（新增）
+
+当前后台使用独立 Blazor Web App 作为管理界面，所有排班读写通过独立 ASP.NET Core WebAPI 完成；后台不直接访问数据库。
+
+启动 API：
+
+```powershell
+$env:Admin__ApiKey = "替换为足够长的随机密钥"
+cd src/HospitalPatient.Api
+dotnet run
+```
+
+启动后台（新开终端，使用同一密钥）：
+
+```powershell
+$env:Admin__ApiKey = "替换为足够长的随机密钥"
+cd src/HospitalPatient.Web
+dotnet run
+```
+
+打开后台地址（以终端显示为准），进入“排班管理”。排班导入支持 .xlsx / .csv，先预览校验，再提交写库。导入字段和校验规则见 [排班导入说明](docs/SCHEDULE_IMPORT.md)，CSV 模板位于 `src/HospitalPatient.Web/wwwroot/templates/schedule-import-template.csv`。
+
+本阶段不实现支付。导入排班会创建 `doctor_schedules` 记录，号源初始已预约数为 0，当前挂号费字段按 0 保存。后台 API Key 是开发期临时保护措施，正式部署前必须替换为管理员登录、角色权限和审计日志。
