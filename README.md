@@ -1,172 +1,148 @@
-# yuyueapp / HospitalPatient
+# HospitalPatient 医院预约挂号系统
 
-医院商业级患者服务平台。
+基于 UniApp 患者端、ASP.NET Core WebAPI 和独立后台管理界面的医院预约挂号项目。当前阶段聚焦医院基础资料、医生排班、号源和预约流程，**暂不实现支付**。
 
-## 当前开发策略
+## 技术架构
 
-当前优先完成 **患者微信小程序完整产品模型**，暂不接医院真实接口。
+| 模块 | 技术 | 职责 |
+|---|---|---|
+| 患者端 | UniApp + Vue 3 + TypeScript | 患者查询医生、查看排班、预约和取消 |
+| 管理后台 | .NET 10 Blazor Web App | 医院工作人员维护排班、批量导入排班 |
+| 业务 API | ASP.NET Core WebAPI | 独立部署，向患者端和管理后台提供接口 |
+| ORM | SqlSugar | API 数据访问 |
+| 数据库 | MySQL 8 | 科室、医生、排班、预约数据 |
+| Excel 导入 | ClosedXML | 读取 .xlsx，支持 CSV |
 
-阶段目标：
+管理后台只通过 HTTP 调用独立 WebAPI，不直接访问数据库；患者端继续使用 UniApp，不需要迁移到 Blazor。
 
-```text
-先把产品做完整
-   ↓
-用 Mock 数据跑通全部患者流程
-   ↓
-确认页面 / 交互 / 字段模型
-   ↓
-再逐项接 HIS / LIS / PACS / EMR / PEIS / 票据 / 微信支付
-```
-
-这样可以避免一开始被厂商接口限制产品设计，后续接口接入时尽量只替换数据来源，不推翻患者端页面。
-
-## 技术方向
-
-项目采用 **.NET 10 + Blazor 全栈** 作为医院后台与服务端统一技术栈。
-
-- 患者端：UniApp + Vue 3 + TypeScript（微信小程序，后续可扩展 H5）
-- 医院管理后台：.NET 10 Blazor Web App
-- 患者服务 API：ASP.NET Core API，与 Blazor Web App 同一服务宿主
-- 业务层：.NET 10
-- 数据访问：EF Core + SQL Server
-- 缓存：Redis
-- 日志：Serilog
-- 后台任务：Hangfire / Quartz（二选一后定）
-- 接口文档：OpenAPI
-- 医院系统对接：HIS / LIS / PACS / EMR / PEIS / 电子票据适配层
-
-> 微信小程序本身不能直接使用 Blazor，因此患者端继续采用 UniApp；除患者小程序外，医院后台、业务服务、API、数据访问和接口适配均统一使用 .NET。
-
-## 项目组成
+## 项目结构
 
 ```text
-yuyueapp
-├─ apps
-│  └─ patient-miniapp                 # UniApp 患者微信小程序
-├─ src
-│  ├─ HospitalPatient.Web            # Blazor Web App + /api/v1 患者 API
-│  ├─ HospitalPatient.Application    # 应用服务、DTO、业务用例
-│  ├─ HospitalPatient.Domain         # 领域模型、业务规则
-│  ├─ HospitalPatient.Infrastructure # EF Core、Redis、日志、存储等
-│  └─ HospitalPatient.Integrations   # HIS/LIS/PACS/EMR/PEIS/票据适配层
-├─ tests
-├─ docs
-└─ deploy
+apps/
+  patient-miniapp/                 # UniApp 患者端
+src/
+  HospitalPatient.Api/             # 独立 ASP.NET Core WebAPI + SqlSugar
+    Booking/
+      BookingEndpoints.cs
+      BookingService.cs
+      AdminScheduleEndpoints.cs
+      ScheduleImportService.cs
+      ScheduleImportContracts.cs
+  HospitalPatient.Web/             # Blazor 管理后台（API Client）
+    Components/Pages/Schedules.razor
+    wwwroot/templates/              # 导入模板
+  HospitalPatient.Application/
+  HospitalPatient.Domain/
+  HospitalPatient.Infrastructure/
+  HospitalPatient.Integrations/
+deploy/mysql/
+  001_booking_schema.sql            # 当前四张核心业务表结构及演示数据
+docs/
+  SCHEDULE_IMPORT.md
 ```
 
-## 患者端 Mock 模型现状
+## 数据模型
 
-当前已建立以下页面和模拟数据：
+当前保留既有四张核心表，不要求删除或重建：
 
-### 一级入口
+- `departments`：科室
+- `doctors`：医生
+- `doctor_schedules`：医生出诊排班和号源容量
+- `appointments`：患者预约记录
 
-- 首页
-- 就医
-- 消息
-- 我的
+导入排班时新增 `doctor_schedules` 记录，`booked_count=0`、`status=Available`、`fee=0`。本阶段不提供支付、退款或收费接口。
 
-### 就诊前
+## 本地启动
 
-- 就诊人管理 / 家属切换
-- 预约挂号
-- 我的预约
-- 排队候诊
-- 检查预约
+### 1. 初始化 MySQL
 
-### 就诊中与诊后
-
-- 门急诊缴费
-- 缴费记录
-- 门诊病历
-- 处方用药
-- 检验报告
-- 检查报告
-- 体检报告入口
-- 电子票据
-
-### 健康与便民
-
-- 体检套餐与模拟预约
-- 科室 / 专家
-- 就诊导航
-- 健康科普
-- 消息与医院公告
-- 意见反馈 / 满意度
-
-Mock 数据统一维护在：
+执行：
 
 ```text
-apps/patient-miniapp/src/mock/data.ts
+deploy/mysql/001_booking_schema.sql
 ```
 
-患者端运行说明：
+然后在 API 环境变量或安全配置中设置数据库连接字符串。不要将真实密码提交到 Git。
 
-```text
-apps/patient-miniapp/README.md
-```
+### 2. 启动独立 API
 
-## Blazor 服务端
-
-当前服务端已有基础骨架和 Mock HIS Adapter，现阶段不作为患者端模型开发的阻塞项。
-
-启动：
-
-```bash
-cd src/HospitalPatient.Web
-dotnet run
-```
-
-已有 / 规划接口：
-
-```text
-GET  /health
-GET  /api/v1/home
-GET  /api/v1/patients
-GET  /api/v1/departments
-GET  /api/v1/doctors
-GET  /api/v1/schedules
-POST /api/v1/appointments
-GET  /api/v1/appointments
-```
-
-后续真实接口统一从：
-
-```text
-HospitalPatient.Integrations
-```
-
-接入，避免把厂商接口逻辑写进患者端或 Blazor 页面。
-
-## 文档
-
-- [项目总体规划](docs/PROJECT_PLAN.md)
-- [小程序产品模型](docs/MINIAPP_PRODUCT_MODEL.md)
-- [小程序商业功能范围](docs/MINIAPP_FUNCTION_SCOPE.md)
-- [V0.1 开发实施计划](docs/DEVELOPMENT_PLAN.md)
-
-> 当前阶段：患者小程序商业级 Mock 产品模型建设阶段。
-
-
-## 医院排班管理后台（新增）
-
-当前后台使用独立 Blazor Web App 作为管理界面，所有排班读写通过独立 ASP.NET Core WebAPI 完成；后台不直接访问数据库。
-
-启动 API：
+PowerShell：
 
 ```powershell
-$env:Admin__ApiKey = "替换为足够长的随机密钥"
+$env:ConnectionStrings__MySql = "Server=127.0.0.1;Port=3306;Database=hospital_patient;User=root;Password=你的密码;CharSet=utf8mb4;"
+$env:Admin__ApiKey = "请替换为足够长的随机密钥"
 cd src/HospitalPatient.Api
+dotnet restore
 dotnet run
 ```
 
-启动后台（新开终端，使用同一密钥）：
+API 默认开发地址为 `http://localhost:5000`，健康检查为 `/health`，OpenAPI 文档为 `/openapi/v1.json`。
+
+### 3. 启动管理后台
+
+新开一个 PowerShell 窗口，使用相同的 API Key：
 
 ```powershell
-$env:Admin__ApiKey = "替换为足够长的随机密钥"
+$env:Admin__ApiKey = "与 API 相同的随机密钥"
+$env:Api__BaseUrl = "http://localhost:5000/"
 cd src/HospitalPatient.Web
 dotnet run
 ```
 
-打开后台地址（以终端显示为准），进入“排班管理”。排班导入支持 .xlsx / .csv，先预览校验，再提交写库。导入字段和校验规则见 [排班导入说明](docs/SCHEDULE_IMPORT.md)，CSV 模板位于 `src/HospitalPatient.Web/wwwroot/templates/schedule-import-template.csv`。
+打开终端输出的 Blazor 地址，进入左侧「排班管理」菜单。
 
-本阶段不实现支付。导入排班会创建 `doctor_schedules` 记录，号源初始已预约数为 0，当前挂号费字段按 0 保存。后台 API Key 是开发期临时保护措施，正式部署前必须替换为管理员登录、角色权限和审计日志。
+### 4. 启动患者端
+
+```powershell
+cd apps/patient-miniapp
+npm install
+npm run dev:mp-weixin
+```
+
+按患者端 README 使用微信开发者工具打开编译产物。
+
+## 排班数据导入
+
+管理后台地址：`/admin/schedules`。
+
+支持 .xlsx 和 UTF-8 CSV，导入列如下：
+
+| 列名 | 示例 |
+|---|---|
+| 科室名称 | 心血管内科 |
+| 医生姓名 | 王建国 |
+| 出诊日期 | 2026-12-22 |
+| 时段 | 上午 / 下午 |
+| 开始时间 | 08:30 |
+| 结束时间 | 11:30 |
+| 号源总数 | 20 |
+
+导入流程：下载模板 → 上传文件 → 预览校验 → 修正错误 → 确认导入。
+
+服务端校验科室和医生、日期范围、时间范围、号源数量、文件内重复/重叠排班及数据库已有排班冲突。预览不写数据库；提交时再次校验，整批事务提交或回滚，不覆盖已有排班。
+
+详细规则见 [排班导入说明](docs/SCHEDULE_IMPORT.md)，模板位于 `src/HospitalPatient.Web/wwwroot/templates/schedule-import-template.csv`。
+
+## 后台接口
+
+后台接口通过请求头 `X-Admin-Key` 进行开发期保护：
+
+- `GET /api/v1/admin/schedules?from=yyyy-MM-dd&to=yyyy-MM-dd`
+- `POST /api/v1/admin/schedules/import/preview`（multipart/form-data，字段名 `file`）
+- `POST /api/v1/admin/schedules/import/commit`（JSON）
+
+`Admin__ApiKey` 必须在 API 和 Web 进程中设置为相同值。当前 API Key 仅为开发期访问门禁，正式部署前必须替换为管理员登录、角色权限、操作审计及密钥轮换机制。
+
+## 当前开发范围
+
+- [x] 独立 SqlSugar WebAPI
+- [x] 患者端预约查询、创建和取消的基础接口
+- [x] 独立 Blazor 管理后台骨架
+- [x] 排班列表查询
+- [x] Excel / CSV 排班导入、预览和校验
+- [ ] 管理员身份认证和角色权限
+- [ ] 科室、医生基础资料管理
+- [ ] 排班调整、停诊和操作审计
+- [ ] 预约管理工作台
+- [ ] HIS 排班同步适配器
+
