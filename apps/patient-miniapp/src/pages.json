@@ -1,0 +1,39 @@
+{
+  "pages": [
+    { "path": "pages/home/index", "style": { "navigationBarTitleText": "患者服务", "navigationStyle": "custom" } },
+    { "path": "pages/medical/index", "style": { "navigationBarTitleText": "就医服务" } },
+    { "path": "pages/messages/index", "style": { "navigationBarTitleText": "消息" } },
+    { "path": "pages/profile/index", "style": { "navigationBarTitleText": "我的" } },
+    { "path": "pages/search/index", "style": { "navigationBarTitleText": "搜索科室与专家" } },
+
+    { "path": "pages/registration/index", "style": { "navigationBarTitleText": "预约挂号" } },
+    { "path": "pages/doctor-detail/index", "style": { "navigationBarTitleText": "医生详情" } },
+    { "path": "pages/department-detail/index", "style": { "navigationBarTitleText": "科室详情" } },
+    { "path": "pages/appointments/index", "style": { "navigationBarTitleText": "我的预约" } },
+    { "path": "pages/queue/index", "style": { "navigationBarTitleText": "排队候诊" } },
+    { "path": "pages/exam-booking/index", "style": { "navigationBarTitleText": "检查预约" } },
+
+    { "path": "pages/payment/index", "style": { "navigationBarTitleText": "门急诊缴费" } },
+    { "path": "pages/refunds/index", "style": { "navigationBarTitleText": "退费进度" } },
+    { "path": "pages/invoices/index", "style": { "navigationBarTitleText": "电子票据" } },
+    { "path": "pages/prices/index", "style": { "navigationBarTitleText": "医疗服务价格" } },
+    { "path": "pages/reports/index", "style": { "navigationBarTitleText": "报告查询" } },
+    { "path": "pages/medical-records/index", "style": { "navigationBarTitleText": "门诊病历" } },
+    { "path": "pages/prescriptions/index", "style": { "navigationBarTitleText": "处方用药" } },
+
+    { "path": "pages/physical-exam/index", "style": { "navigationBarTitleText": "体检服务" } },
+    { "path": "pages/patients/index", "style": { "navigationBarTitleText": "就诊人管理" } },
+    { "path": "pages/guide/index", "style": { "navigationBarTitleText": "就诊导航" } },
+    { "path": "pages/health/index", "style": { "navigationBarTitleText": "健康科普" } },
+    { "path": "pages/help/index", "style": { "navigationBarTitleText": "就诊指南" } },
+    { "path": "pages/accessibility/index", "style": { "navigationBarTitleText": "关怀模式" } },
+    { "path": "pages/feedback/index", "style": { "navigationBarTitleText": "意见反馈" } },
+    { "path": "pages/demo/index", "style": { "navigationBarTitleText": "Mock 演示场景" } }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarBackgroundColor": "#ffffff",
+    "backgroundColor": "#f5f7fa",
+    "navigationBarTitleText": "患者服务"
+  }
+}
