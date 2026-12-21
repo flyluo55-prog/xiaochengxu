@@ -1,0 +1,77 @@
+@page "/"
+@page "/admin"
+
+<PageTitle>工作台 - HospitalPatient</PageTitle>
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Dashboard</p>
+        <h1>患者服务工作台</h1>
+        <p>当前为 V0.1 Mock 阶段，先建立统一后台与患者 API 基础能力。</p>
+    </div>
+    <span class="status-pill">系统正常</span>
+</div>
+
+<div class="metric-grid">
+    <article class="metric-card">
+        <span>今日访问</span>
+        <strong>1,286</strong>
+        <small>Mock 数据</small>
+    </article>
+    <article class="metric-card">
+        <span>今日预约</span>
+        <strong>368</strong>
+        <small>Mock 数据</small>
+    </article>
+    <article class="metric-card">
+        <span>接口成功率</span>
+        <strong>99.98%</strong>
+        <small>Mock 数据</small>
+    </article>
+    <article class="metric-card">
+        <span>待处理异常</span>
+        <strong>2</strong>
+        <small>Mock 数据</small>
+    </article>
+</div>
+
+<div class="content-grid">
+    <article class="panel">
+        <div class="panel-title">
+            <h2>V0.1 建设进度</h2>
+            <span>预约挂号一期</span>
+        </div>
+        <ul class="progress-list">
+            <li class="done"><span></span>Blazor 全栈架构确定</li>
+            <li class="done"><span></span>患者服务 API Host</li>
+            <li class="done"><span></span>首页 Mock API</li>
+            <li><span></span>就诊人管理</li>
+            <li><span></span>科室 / 医生 / 排班</li>
+            <li><span></span>预约创建与取消</li>
+            <li><span></span>真实 HIS Adapter</li>
+        </ul>
+    </article>
+
+    <article class="panel">
+        <div class="panel-title">
+            <h2>接口状态</h2>
+            <a href="/health" target="_blank">健康检查</a>
+        </div>
+        <div class="integration-row">
+            <div><strong>HIS</strong><span>当前使用 Mock Adapter</span></div>
+            <span class="tag warning">Mock</span>
+        </div>
+        <div class="integration-row">
+            <div><strong>LIS</strong><span>待后续阶段接入</span></div>
+            <span class="tag">未配置</span>
+        </div>
+        <div class="integration-row">
+            <div><strong>PACS / RIS</strong><span>待后续阶段接入</span></div>
+            <span class="tag">未配置</span>
+        </div>
+        <div class="integration-row">
+            <div><strong>PEIS</strong><span>待体检阶段接入</span></div>
+            <span class="tag">未配置</span>
+        </div>
+    </article>
+</div>

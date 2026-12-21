@@ -1,0 +1,36 @@
+@inherits LayoutComponentBase
+
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-mark">H</div>
+            <div>
+                <strong>HospitalPatient</strong>
+                <span>患者服务管理平台</span>
+            </div>
+        </div>
+
+        <nav class="nav-menu">
+            <NavLink href="/admin" Match="NavLinkMatch.All">工作台</NavLink>
+            <a href="#">患者服务</a>
+            <a href="#">科室与医生</a>
+            <a href="#">健康科普</a>
+            <a href="#">接口中心</a>
+            <a href="#">系统管理</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <strong>医院患者服务平台</strong>
+                <span>V0.1 Mock</span>
+            </div>
+            <div class="environment">Development</div>
+        </header>
+
+        <section class="page-content">
+            @Body
+        </section>
+    </main>
+</div>
