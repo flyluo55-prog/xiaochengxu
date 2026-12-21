@@ -2,6 +2,8 @@ using HospitalPatient.Web.Components;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddHealthChecks();
+
 builder.Services
     .AddRazorComponents()
     .AddInteractiveServerComponents();
