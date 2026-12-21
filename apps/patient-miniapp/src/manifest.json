@@ -1,0 +1,20 @@
+{
+  "name": "医院患者服务",
+  "appid": "__UNI__HOSPITALPATIENT",
+  "description": "医院商业级患者服务小程序",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "mp-weixin": {
+    "appid": "",
+    "setting": {
+      "urlCheck": false,
+      "es6": true,
+      "minified": true
+    },
+    "usingComponents": true
+  },
+  "h5": {
+    "title": "医院患者服务"
+  }
+}
