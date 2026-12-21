@@ -105,7 +105,6 @@ async function submit() {
     await createAppointment(currentPatient.id, schedule.value.id)
     submitted.value = true
     uni.showToast({title:'预约成功',icon:'success'})
-    await loadSchedules(selectedDoctor.value)
   } catch (error) {
     uni.showToast({title:error instanceof Error ? error.message : '预约失败，请重试',icon:'none'})
     await loadSchedules(selectedDoctor.value)
@@ -158,8 +157,8 @@ async function submit() {
         <view class="panel-head"><text class="panel-title">{{ department?.name }}</text><text class="muted">选择医生</text></view>
         <view v-for="d in visibleDoctors" :key="d.id" class="doctor" :class="{selected:selectedDoctor===d.id}" @tap="chooseDoctor(d.id)">
           <view class="avatar">{{ d.name.slice(0,1) }}</view>
-          <view class="doctor-main"><text class="doctor-name">{{ d.name }} <small>{{ d.title }}</small></text><text class="specialty">擅长：{{ d.specialty }}</text><text class="doctor-meta">评分 {{ d.rating }} · 接诊 {{ d.visitCount }} 人次</text></view>
-          <view class="doctor-right"><text class="fee">¥{{ d.fee }}</text><text class="remain">余 {{ d.remaining }} 号</text></view>
+          <view class="doctor-main"><text class="doctor-name">{{ d.name }} <small>{{ d.title }}</small></text><text class="specialty">擅长：{{ d.specialty }}</text><text class="doctor-meta">可预约号源以排班页面为准</text></view>
+          <view class="doctor-right"><text class="remain">选择医生</text></view>
         </view>
       </view>
 
