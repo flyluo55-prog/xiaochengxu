@@ -5,6 +5,7 @@ using HospitalPatient.Web.Components;
 using HospitalPatient.Web.Booking;
 using HospitalPatient.Infrastructure.Booking;
 using Microsoft.EntityFrameworkCore;
+using Pomelo.EntityFrameworkCore.MySql.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
