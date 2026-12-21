@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HospitalPatient.Application\HospitalPatient.Application.csproj" />
+    <ProjectReference Include="..\HospitalPatient.Infrastructure\HospitalPatient.Infrastructure.csproj" />
+    <ProjectReference Include="..\HospitalPatient.Integrations\HospitalPatient.Integrations.csproj" />
+  </ItemGroup>
+</Project>
