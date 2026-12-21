@@ -1,83 +1,115 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { currentPatient, departments, doctors, schedules } from '../../mock/data'
+import { currentPatient } from '../../mock/data'
 import { getMockScenario } from '../../mock/scenarios'
+import { createAppointment, getDepartments, getDoctors, getSchedules, type DepartmentDto, type DoctorDto, type ScheduleDto } from '../../api/booking'
 import StatePanel from '../../components/StatePanel.vue'
 
 const step = ref(1)
 const mode = ref<'date'|'doctor'>('date')
 const activeCategory = ref('内科')
-const selectedDepartment = ref(departments[0].id)
-const selectedDoctor = ref(doctors[0].id)
-const selectedSchedule = ref(schedules[0].id)
+const selectedDepartment = ref('')
+const selectedDoctor = ref('')
+const selectedSchedule = ref('')
+const departments = ref<DepartmentDto[]>([])
+const doctors = ref<DoctorDto[]>([])
+const schedules = ref<ScheduleDto[]>([])
 const submitted = ref(false)
+const submitting = ref(false)
 const scenario = getMockScenario()
-
 const categoryMap: Record<string,string[]> = {
-  '多学科门诊': [],
-  '内科': ['d01','d02','d03'],
-  '外科': ['d04'],
-  '妇产科': ['d05'],
-  '儿科': ['d06'],
-  '老年医学科': [],
-  '著名专家门诊': ['d01','d02','d03'],
-  '眼科': [],
-  '口腔科': [],
-  '皮肤性病科': [],
-  '康复医学科': [],
-  '疼痛医学科': []
+  '多学科门诊': [], '内科': ['d01','d02','d03'], '外科': ['d04'],
+  '妇产科': [], '儿科': [], '老年医学科': [],
+  '著名专家门诊': ['d01','d02','d03'], '眼科': [], '口腔科': [],
+  '皮肤性病科': [], '康复医学科': [], '疼痛医学科': []
 }
 const categories = Object.keys(categoryMap)
-
 const appointmentState = computed(() => scenario.appointmentState ?? 'normal')
 const blocked = computed(() => ['sold-out','processing','failed'].includes(appointmentState.value))
 const categoryDepartments = computed(() => {
   const ids = categoryMap[activeCategory.value]
-  if (!ids?.length) return departments.slice(0,2)
-  return departments.filter(x => ids.includes(x.id))
+  return !ids?.length ? departments.value.slice(0,2) : departments.value.filter(x => ids.includes(x.id))
 })
-const visibleDoctors = computed(() => doctors.filter(x => x.departmentId === selectedDepartment.value))
-const visibleSchedules = computed(() => schedules.filter(x => x.doctorId === selectedDoctor.value))
-const department = computed(() => departments.find(x => x.id === selectedDepartment.value))
-const doctor = computed(() => doctors.find(x => x.id === selectedDoctor.value))
-const schedule = computed(() => schedules.find(x => x.id === selectedSchedule.value))
+const visibleDoctors = computed(() => doctors.value.filter(x => x.departmentId === selectedDepartment.value))
+const visibleSchedules = computed(() => schedules.value)
+const department = computed(() => departments.value.find(x => x.id === selectedDepartment.value))
+const doctor = computed(() => doctors.value.find(x => x.id === selectedDoctor.value))
+const schedule = computed(() => schedules.value.find(x => x.id === selectedSchedule.value))
+const dateOptions = computed(() => Array.from({length:7},(_,index)=>{
+  const d=new Date(); d.setDate(d.getDate()+index)
+  const date=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
+  return { date, week: index===0?'今天':index===1?'明天':['周日','周一','周二','周三','周四','周五','周六'][d.getDay()], active:index===0 }
+}))
 
-const dateOptions = computed(() => {
-  const base = ['09-03','09-04','09-05','09-06','09-07','09-08','09-09']
-  const weeks = ['周四','周五','周六','周日','周一','周二','周三']
-  return base.map((date,index)=>({date,week:weeks[index], active: index===0}))
-})
-
-onLoad((options) => {
-  const requested = doctors.find(x => x.id === options?.doctorId)
-  if (!requested) return
-  selectedDepartment.value = requested.departmentId
-  selectedDoctor.value = requested.id
-  const firstSchedule = schedules.find(x => x.doctorId === requested.id)
-  if (firstSchedule) selectedSchedule.value = firstSchedule.id
-  step.value = 3
-})
-
-function selectCategory(name:string){
+async function initialize(requestedDoctorId?: string) {
+  try {
+    departments.value = await getDepartments()
+    if (requestedDoctorId) {
+      const allDoctors = await getDoctors()
+      doctors.value = allDoctors
+      const requested = allDoctors.find(x => x.id === requestedDoctorId)
+      if (requested) {
+        selectedDepartment.value = requested.departmentId
+        selectedDoctor.value = requested.id
+        await loadSchedules(requested.id)
+        step.value = 3
+        return
+      }
+    }
+    const first = departments.value[0]
+    if (first) await chooseDepartment(first.id)
+  } catch (error) {
+    uni.showToast({ title: error instanceof Error ? error.message : '加载挂号信息失败', icon: 'none' })
+  }
+}
+async function loadSchedules(doctorId: string) {
+  schedules.value = await getSchedules(doctorId)
+  selectedSchedule.value = schedules.value.find(x => x.remaining > 0)?.id ?? ''
+}
+onLoad((options) => { void initialize(options?.doctorId) })
+function selectCategory(name:string) {
   activeCategory.value=name
   const first = categoryDepartments.value[0]
-  if (first) chooseDepartment(first.id)
+  if (first) void chooseDepartment(first.id)
 }
-function chooseDepartment(id:string){
+async function chooseDepartment(id:string) {
   selectedDepartment.value=id
-  const first=doctors.find(x=>x.departmentId===id)
-  if(first){ selectedDoctor.value=first.id; const s=schedules.find(x=>x.doctorId===first.id); if(s) selectedSchedule.value=s.id }
+  try {
+    doctors.value = await getDoctors(id)
+    const first = doctors.value[0]
+    selectedDoctor.value = first?.id ?? ''
+    schedules.value = first ? await getSchedules(first.id) : []
+    selectedSchedule.value = schedules.value.find(x => x.remaining > 0)?.id ?? ''
+  } catch (error) {
+    uni.showToast({ title: error instanceof Error ? error.message : '医生信息加载失败', icon: 'none' })
+  }
 }
-function chooseDoctor(id:string){ selectedDoctor.value=id; const s=schedules.find(x=>x.doctorId===id); if(s) selectedSchedule.value=s.id }
-function next(){ if(step.value<4) step.value++ }
+async function chooseDoctor(id:string) {
+  selectedDoctor.value=id
+  try { await loadSchedules(id) }
+  catch (error) { uni.showToast({ title: error instanceof Error ? error.message : '排班加载失败', icon: 'none' }) }
+}
+function next() {
+  if (step.value===2 && !selectedDoctor.value) return uni.showToast({title:'该科室暂无可预约医生',icon:'none'})
+  if (step.value===3 && !selectedSchedule.value) return uni.showToast({title:'请选择有余号的排班',icon:'none'})
+  if(step.value<4) step.value++
+}
 function prev(){ if(step.value>1) step.value-- }
 function changePatient(){ uni.navigateTo({ url:'/pages/patients/index' }) }
-function submit(){
-  if (appointmentState.value === 'processing') return uni.showToast({title:'预约正在确认中',icon:'none'})
-  if (appointmentState.value === 'sold-out') return uni.showToast({title:'当前号源已满',icon:'none'})
-  if (appointmentState.value === 'failed') return uni.showToast({title:'请重新选择号源',icon:'none'})
-  submitted.value=true
+async function submit() {
+  if (blocked.value || submitting.value) return
+  if (!schedule.value) return uni.showToast({title:'请先选择号源',icon:'none'})
+  submitting.value = true
+  try {
+    await createAppointment(currentPatient.id, schedule.value.id)
+    submitted.value = true
+    uni.showToast({title:'预约成功',icon:'success'})
+    await loadSchedules(selectedDoctor.value)
+  } catch (error) {
+    uni.showToast({title:error instanceof Error ? error.message : '预约失败，请重试',icon:'none'})
+    await loadSchedules(selectedDoctor.value)
+  } finally { submitting.value = false }
 }
 </script>
 
