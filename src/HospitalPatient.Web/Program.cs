@@ -5,7 +5,6 @@ using HospitalPatient.Web.Components;
 using HospitalPatient.Web.Booking;
 using HospitalPatient.Infrastructure.Booking;
 using Microsoft.EntityFrameworkCore;
-using Pomelo.EntityFrameworkCore.MySql.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,7 +16,7 @@ builder.Services.AddHealthChecks();
 var mysqlConnection = builder.Configuration.GetConnectionString("MySql")
     ?? throw new InvalidOperationException("ConnectionStrings:MySql is not configured.");
 builder.Services.AddDbContext<BookingDbContext>(options =>
-    options.UseMySql(mysqlConnection, new MySqlServerVersion(new Version(8, 0, 36))));
+    options.UseMySQL(mysqlConnection));
 builder.Services.AddScoped<BookingService>();
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options => options.AddPolicy("PatientMiniApp", policy =>
