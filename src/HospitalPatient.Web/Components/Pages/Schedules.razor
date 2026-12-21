@@ -1,0 +1,342 @@
+@page "/admin/schedules"
+@page "/admin/schedules/import"
+@rendermode InteractiveServer
+@inject HttpClient Http
+@inject IConfiguration Configuration
+
+<PageTitle>排班管理 - HospitalPatient</PageTitle>
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Schedule Operations</p>
+        <h1>医生排班管理</h1>
+        <p>统一维护医生出诊日期、时间段与号源容量。当前版本不涉及支付。</p>
+    </div>
+    <a class="primary-action" href="/admin/schedules/import">批量导入排班</a>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(errorMessage))
+{
+    <div class="alert error">@errorMessage</div>
+}
+@if (!string.IsNullOrWhiteSpace(successMessage))
+{
+    <div class="alert success">@successMessage</div>
+}
+
+<div class="panel import-panel">
+    <div class="panel-title">
+        <div>
+            <h2>批量导入排班</h2>
+            <p class="panel-description">上传 Excel（.xlsx）或 CSV 文件，先预览校验结果，再确认写入数据库。</p>
+        </div>
+        <a class="secondary-action" href="/templates/schedule-import-template.csv" download>下载 CSV 模板</a>
+    </div>
+
+    <div class="import-guide">
+        <strong>导入流程</strong>
+        <span>① 下载模板并填写</span>
+        <span>② 上传文件并预览</span>
+        <span>③ 修正错误行</span>
+        <span>④ 导入校验通过的数据</span>
+    </div>
+
+    <div class="upload-row">
+        <InputFile OnChange="OnFileSelected" accept=".xlsx,.csv" />
+        <span class="file-name">@(selectedFile?.Name ?? "尚未选择文件")</span>
+        <button class="primary-action" @onclick="PreviewImportAsync" disabled="@(selectedFile is null || busy)">
+            @(busy ? "处理中..." : "上传并预览")
+        </button>
+    </div>
+    <small class="muted">支持 .xlsx / .csv，单文件最大 10 MB；科室和医生名称必须与基础资料完全一致。</small>
+
+    @if (preview is not null)
+    {
+        <div class="preview-summary">
+            <div><span>总行数</span><strong>@preview.TotalRows</strong></div>
+            <div><span>校验通过</span><strong class="text-success">@preview.ValidRows</strong></div>
+            <div><span>存在错误</span><strong class="text-danger">@preview.InvalidRows</strong></div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>行号</th><th>科室 / 医生</th><th>出诊日期</th><th>时段</th>
+                        <th>时间</th><th>号源</th><th>校验结果</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in preview.Rows)
+                    {
+                        <tr>
+                            <td>@row.RowNumber</td>
+                            <td><strong>@row.DoctorName</strong><small>@row.DepartmentName</small></td>
+                            <td>@row.VisitDate</td>
+                            <td>@row.Period</td>
+                            <td>@row.StartTime – @row.EndTime</td>
+                            <td>@row.TotalSlots</td>
+                            <td>
+                                @if (row.IsValid)
+                                {
+                                    <span class="tag success-tag">通过</span>
+                                }
+                                else
+                                {
+                                    <span class="tag danger-tag" title="@string.Join("；", row.Errors)">错误：@string.Join("；", row.Errors)</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="preview-actions">
+            <span class="muted">只导入校验通过的行；已存在或时间重叠的排班不会被覆盖。</span>
+            <button class="primary-action" @onclick="CommitImportAsync"
+                    disabled="@(busy || preview.ValidRows == 0)">
+                确认导入 @preview.ValidRows 条
+            </button>
+        </div>
+    }
+</div>
+
+<div class="panel schedule-panel">
+    <div class="panel-title">
+        <div>
+            <h2>近期排班</h2>
+            <p class="panel-description">查看已导入的排班和号源使用情况。</p>
+        </div>
+        <button class="secondary-action" @onclick="LoadSchedulesAsync" disabled="@busy">刷新</button>
+    </div>
+    <div class="filter-row">
+        <label>开始日期 <input type="date" @bind="fromDate" /></label>
+        <label>结束日期 <input type="date" @bind="toDate" /></label>
+        <button class="secondary-action" @onclick="LoadSchedulesAsync" disabled="@busy">查询</button>
+    </div>
+    @if (schedules.Count == 0)
+    {
+        <div class="empty-inline">暂无排班数据，导入后将在此显示。</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr><th>出诊日期</th><th>科室</th><th>医生</th><th>时段</th><th>号源</th><th>已预约</th><th>剩余</th><th>状态</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in schedules)
+                    {
+                        <tr>
+                            <td>@item.VisitDate.ToString("yyyy-MM-dd")</td>
+                            <td>@item.DepartmentName</td>
+                            <td><strong>@item.DoctorName</strong><small>@item.DoctorTitle</small></td>
+                            <td>@item.Period <small>@item.StartTime – @item.EndTime</small></td>
+                            <td>@item.TotalSlots</td>
+                            <td>@item.BookedCount</td>
+                            <td><strong>@item.RemainingSlots</strong></td>
+                            <td><span class="tag success-tag">@item.Status</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private const long MaxFileSize = 10 * 1024 * 1024;
+    private IBrowserFile? selectedFile;
+    private ImportPreviewResult? preview;
+    private List<AdminScheduleRow> schedules = [];
+    private DateTime fromDate = DateTime.Today;
+    private DateTime toDate = DateTime.Today.AddDays(30);
+    private bool busy;
+    private string errorMessage = "";
+    private string successMessage = "";
+
+    private string AdminKey => Configuration["Admin:ApiKey"] ?? "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadSchedulesAsync();
+    }
+
+    private void OnFileSelected(InputFileChangeEventArgs args)
+    {
+        selectedFile = args.File;
+        preview = null;
+        errorMessage = "";
+        successMessage = "";
+    }
+
+    private async Task PreviewImportAsync()
+    {
+        if (selectedFile is null) return;
+        if (string.IsNullOrWhiteSpace(AdminKey))
+        {
+            errorMessage = "后台 API Key 尚未配置。请在 API 与 Web 的环境变量中设置 Admin__ApiKey。";
+            return;
+        }
+
+        busy = true;
+        errorMessage = "";
+        successMessage = "";
+        try
+        {
+            await using var stream = selectedFile.OpenReadStream(MaxFileSize);
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer);
+            using var form = new MultipartFormDataContent();
+            form.Add(new ByteArrayContent(buffer.ToArray()), "file", selectedFile.Name);
+            using var request = new HttpRequestMessage(HttpMethod.Post, "api/v1/admin/schedules/import/preview")
+            {
+                Content = form
+            };
+            request.Headers.TryAddWithoutValidation("X-Admin-Key", AdminKey);
+            using var response = await Http.SendAsync(request);
+            var body = await response.Content.ReadFromJsonAsync<ApiEnvelope<ImportPreviewResult>>();
+            if (!response.IsSuccessStatusCode || body?.Data is null)
+            {
+                errorMessage = body?.Message ?? $"导入预览失败（HTTP {(int)response.StatusCode}）。";
+                return;
+            }
+            preview = body.Data;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task CommitImportAsync()
+    {
+        if (preview is null || preview.ValidRows == 0) return;
+        busy = true;
+        errorMessage = "";
+        successMessage = "";
+        try
+        {
+            var rows = preview.Rows.Where(x => x.IsValid).Select(x => new ImportCommitRow(
+                x.DoctorId, DateTime.Parse(x.VisitDate), x.Period,
+                TimeSpan.Parse(x.StartTime), TimeSpan.Parse(x.EndTime), x.TotalSlots)).ToList();
+            using var request = new HttpRequestMessage(HttpMethod.Post, "api/v1/admin/schedules/import/commit")
+            {
+                Content = JsonContent.Create(new ImportCommitRequest(rows))
+            };
+            request.Headers.TryAddWithoutValidation("X-Admin-Key", AdminKey);
+            using var response = await Http.SendAsync(request);
+            var body = await response.Content.ReadFromJsonAsync<ApiEnvelope<ImportCommitResult>>();
+            if (!response.IsSuccessStatusCode || body?.Data is null)
+            {
+                errorMessage = body?.Message ?? $"导入失败（HTTP {(int)response.StatusCode}），请重新预览后再试。";
+                return;
+            }
+            successMessage = $"导入成功，共新增 {body.Data.ImportedCount} 条排班。";
+            preview = null;
+            selectedFile = null;
+            await LoadSchedulesAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task LoadSchedulesAsync()
+    {
+        if (string.IsNullOrWhiteSpace(AdminKey))
+        {
+            if (string.IsNullOrWhiteSpace(errorMessage))
+                errorMessage = "后台 API Key 尚未配置。请在 API 与 Web 的环境变量中设置 Admin__ApiKey。";
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            var url = $"api/v1/admin/schedules?from={fromDate:yyyy-MM-dd}&to={toDate:yyyy-MM-dd}";
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.TryAddWithoutValidation("X-Admin-Key", AdminKey);
+            using var response = await Http.SendAsync(request);
+            var body = await response.Content.ReadFromJsonAsync<ApiEnvelope<List<AdminScheduleRow>>>();
+            if (!response.IsSuccessStatusCode || body?.Data is null)
+            {
+                errorMessage = body?.Message ?? $"读取排班失败（HTTP {(int)response.StatusCode}）。";
+                return;
+            }
+            schedules = body.Data;
+            errorMessage = "";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private sealed class ApiEnvelope<T>
+    {
+        public bool Success { get; set; }
+        public string? Message { get; set; }
+        public T? Data { get; set; }
+    }
+
+    private sealed class ImportPreviewResult
+    {
+        public int TotalRows { get; set; }
+        public int ValidRows { get; set; }
+        public int InvalidRows { get; set; }
+        public List<ImportPreviewRow> Rows { get; set; } = [];
+    }
+
+    private sealed class ImportPreviewRow
+    {
+        public int RowNumber { get; set; }
+        public string DepartmentName { get; set; } = "";
+        public string DoctorName { get; set; } = "";
+        public string VisitDate { get; set; } = "";
+        public string Period { get; set; } = "";
+        public string StartTime { get; set; } = "";
+        public string EndTime { get; set; } = "";
+        public int TotalSlots { get; set; }
+        public string DoctorId { get; set; } = "";
+        public bool IsValid { get; set; }
+        public List<string> Errors { get; set; } = [];
+    }
+
+    private sealed record ImportCommitRow(string DoctorId, DateTime VisitDate, string Period,
+        TimeSpan StartTime, TimeSpan EndTime, int TotalSlots);
+    private sealed record ImportCommitRequest(List<ImportCommitRow> Rows);
+    private sealed class ImportCommitResult
+    {
+        public int ImportedCount { get; set; }
+        public List<string> ScheduleIds { get; set; } = [];
+    }
+    private sealed class AdminScheduleRow
+    {
+        public string Id { get; set; } = "";
+        public string DepartmentName { get; set; } = "";
+        public string DoctorName { get; set; } = "";
+        public string DoctorTitle { get; set; } = "";
+        public DateTime VisitDate { get; set; }
+        public string Period { get; set; } = "";
+        public TimeSpan StartTime { get; set; }
+        public TimeSpan EndTime { get; set; }
+        public int TotalSlots { get; set; }
+        public int BookedCount { get; set; }
+        public int RemainingSlots { get; set; }
+        public string Status { get; set; } = "";
+    }
+}
