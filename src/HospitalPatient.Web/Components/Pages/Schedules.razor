@@ -286,23 +286,26 @@
         }
     }
 
-    private sealed class ApiEnvelope<T>
+    public sealed class ApiEnvelope<T>
     {
+        public ApiEnvelope() { }
         public bool Success { get; set; }
         public string? Message { get; set; }
         public T? Data { get; set; }
     }
 
-    private sealed class ImportPreviewResult
+    public sealed class ImportPreviewResult
     {
+        public ImportPreviewResult() { }
         public int TotalRows { get; set; }
         public int ValidRows { get; set; }
         public int InvalidRows { get; set; }
         public List<ImportPreviewRow> Rows { get; set; } = [];
     }
 
-    private sealed class ImportPreviewRow
+    public sealed class ImportPreviewRow
     {
+        public ImportPreviewRow() { }
         public int RowNumber { get; set; }
         public string DepartmentName { get; set; } = "";
         public string DoctorName { get; set; } = "";
@@ -319,13 +322,15 @@
     private sealed record ImportCommitRow(string DoctorId, DateTime VisitDate, string Period,
         TimeSpan StartTime, TimeSpan EndTime, int TotalSlots);
     private sealed record ImportCommitRequest(List<ImportCommitRow> Rows);
-    private sealed class ImportCommitResult
+    public sealed class ImportCommitResult
     {
+        public ImportCommitResult() { }
         public int ImportedCount { get; set; }
         public List<string> ScheduleIds { get; set; } = [];
     }
-    private sealed class AdminScheduleRow
+    public sealed class AdminScheduleRow
     {
+        public AdminScheduleRow() { }
         public string Id { get; set; } = "";
         public string DepartmentName { get; set; } = "";
         public string DoctorName { get; set; } = "";
