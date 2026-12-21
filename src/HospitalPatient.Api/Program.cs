@@ -1,0 +1,43 @@
+using HospitalPatient.Api.Booking;
+using HospitalPatient.Api.Infrastructure;
+using SqlSugar;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("MySql")
+    ?? throw new InvalidOperationException("ConnectionStrings:MySql 未配置。");
+
+builder.Services.AddSingleton<ISqlSugarClient>(_ =>
+    new SqlSugarScope(new ConnectionConfig
+    {
+        ConnectionString = connectionString,
+        DbType = SqlSugar.DbType.MySql,
+        IsAutoCloseConnection = true,
+        InitKeyType = InitKeyType.Attribute
+    }));
+
+builder.Services.AddScoped<BookingService>();
+
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options => options.AddPolicy("PatientMiniApp", policy =>
+    policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
+
+builder.Services.AddHealthChecks();
+builder.Services.AddOpenApi();
+
+var app = builder.Build();
+
+app.UseCors("PatientMiniApp");
+app.MapHealthChecks("/health");
+app.MapOpenApi();
+app.MapBookingEndpoints();
+
+app.MapGet("/", () => Results.Ok(new
+{
+    name = "HospitalPatient.Api",
+    version = "1.0.0",
+    database = "MySQL",
+    orm = "SqlSugar"
+}));
+
+app.Run();
