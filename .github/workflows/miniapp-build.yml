@@ -1,0 +1,38 @@
+name: patient-miniapp-build
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'apps/patient-miniapp/**'
+      - '.github/workflows/miniapp-build.yml'
+  pull_request:
+    paths:
+      - 'apps/patient-miniapp/**'
+      - '.github/workflows/miniapp-build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/patient-miniapp
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: apps/patient-miniapp/package.json
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build H5 model
+        run: npm run build:h5
+
+      - name: Build WeChat mini-program model
+        run: npm run build:mp-weixin

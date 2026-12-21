@@ -1,0 +1,36 @@
+name: .NET Build
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'HospitalPatient.sln'
+      - 'src/**'
+      - 'tests/**'
+      - '.github/workflows/dotnet-build.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'HospitalPatient.sln'
+      - 'src/**'
+      - 'tests/**'
+      - '.github/workflows/dotnet-build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore HospitalPatient.sln
+
+      - name: Build
+        run: dotnet build HospitalPatient.sln --configuration Release --no-restore
