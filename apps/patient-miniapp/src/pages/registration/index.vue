@@ -2,9 +2,7 @@
 import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { currentPatient } from '../../mock/data'
-import { getMockScenario } from '../../mock/scenarios'
 import { createAppointment, getDepartments, getDoctors, getSchedules, type DepartmentDto, type DoctorDto, type ScheduleDto } from '../../api/booking'
-import StatePanel from '../../components/StatePanel.vue'
 
 const step = ref(1)
 const mode = ref<'date'|'doctor'>('date')
@@ -17,7 +15,6 @@ const doctors = ref<DoctorDto[]>([])
 const schedules = ref<ScheduleDto[]>([])
 const submitted = ref(false)
 const submitting = ref(false)
-const scenario = getMockScenario()
 const categoryMap: Record<string,string[]> = {
   '多学科门诊': [], '内科': ['d01','d02','d03'], '外科': ['d04'],
   '妇产科': [], '儿科': [], '老年医学科': [],
@@ -25,8 +22,6 @@ const categoryMap: Record<string,string[]> = {
   '皮肤性病科': [], '康复医学科': [], '疼痛医学科': []
 }
 const categories = Object.keys(categoryMap)
-const appointmentState = computed(() => scenario.appointmentState ?? 'normal')
-const blocked = computed(() => ['sold-out','processing','failed'].includes(appointmentState.value))
 const categoryDepartments = computed(() => {
   const ids = categoryMap[activeCategory.value]
   return !ids?.length ? departments.value.slice(0,2) : departments.value.filter(x => ids.includes(x.id))
@@ -91,6 +86,7 @@ async function chooseDoctor(id:string) {
   catch (error) { uni.showToast({ title: error instanceof Error ? error.message : '排班加载失败', icon: 'none' }) }
 }
 function next() {
+  if (step.value===1 && !selectedDepartment.value) return uni.showToast({title:'请先选择科室',icon:'none'})
   if (step.value===2 && !selectedDoctor.value) return uni.showToast({title:'该科室暂无可预约医生',icon:'none'})
   if (step.value===3 && !selectedSchedule.value) return uni.showToast({title:'请选择有余号的排班',icon:'none'})
   if(step.value<4) step.value++
@@ -98,7 +94,7 @@ function next() {
 function prev(){ if(step.value>1) step.value-- }
 function changePatient(){ uni.navigateTo({ url:'/pages/patients/index' }) }
 async function submit() {
-  if (blocked.value || submitting.value) return
+  if (submitting.value) return
   if (!schedule.value) return uni.showToast({title:'请先选择号源',icon:'none'})
   submitting.value = true
   try {
@@ -134,12 +130,6 @@ async function submit() {
         <text :class="{active:step===1}">科室</text><text :class="{active:step===2}">医生</text><text :class="{active:step===3}">号源</text><text :class="{active:step===4}">确认</text>
       </view>
 
-      <view v-if="appointmentState!=='normal'" class="state-wrap">
-        <StatePanel v-if="appointmentState==='sold-out'" tone="warning" title="当前号源已满" description="热门号源可能随时变化，请选择其他日期或医生。" />
-        <StatePanel v-if="appointmentState==='processing'" tone="info" title="预约正在确认" description="系统正在锁定号源，请勿重复提交。" />
-        <StatePanel v-if="appointmentState==='failed'" tone="error" title="本次预约未成功" description="号源可能刚被占用，请重新选择。" />
-      </view>
-
       <view v-if="step===1" class="dept-layout">
         <scroll-view scroll-y class="category-list">
           <view v-for="name in categories" :key="name" class="category" :class="{active:activeCategory===name}" @tap="selectCategory(name)">{{ name }}</view>
@@ -164,14 +154,14 @@ async function submit() {
 
       <view v-if="step===3" class="panel schedule-panel">
         <view class="switch-tabs"><text :class="{active:mode==='date'}" @tap="mode='date'">按日期</text><text :class="{active:mode==='doctor'}" @tap="mode='doctor'">按医生</text></view>
-        <view class="month-row"><text class="label-title">日期选择</text><text>2026-09</text></view>
+        <view class="month-row"><text class="label-title">日期选择</text><text>{{ dateOptions[0]?.date.slice(0,7) }}</text></view>
         <scroll-view scroll-x class="dates"><view class="date-row"><view v-for="d in dateOptions" :key="d.date" class="date-item" :class="{active:d.active}"><text>{{ d.week }}</text><strong>{{ d.date }}</strong></view></view></scroll-view>
         <view class="stock-tip">ⓘ 剩余号源数仅供参考，请以实际号源为准。</view>
         <view class="period-title">● 上午 / 下午号源</view>
         <view v-if="visibleSchedules.length">
           <view v-for="s in visibleSchedules" :key="s.id" class="schedule" :class="{selected:selectedSchedule===s.id}" @tap="selectedSchedule=s.id">
             <view class="ticket-icon">号</view>
-            <view class="schedule-main"><text class="schedule-title">{{ doctor?.name }} · {{ s.clinic }}</text><text class="muted">{{ s.period }} {{ s.time }}</text><text class="stock">剩余号源 {{ s.remaining }}</text></view>
+            <view class="schedule-main"><text class="schedule-title">{{ doctor?.name }} · {{ s.date }} · {{ s.period }}门诊</text><text class="muted">{{ s.period }} {{ s.time }}</text><text class="stock">剩余号源 {{ s.remaining }}</text></view>
             <view class="schedule-right"><text class="price">¥{{ s.fee }}</text><text class="book-btn">选择</text></view>
           </view>
         </view>
@@ -193,7 +183,7 @@ async function submit() {
       <view class="bottom-actions">
         <button v-if="step>1" class="secondary" @tap="prev">上一步</button>
         <button v-if="step<4" class="primary" @tap="next">下一步</button>
-        <button v-else class="primary" :class="{disabled:blocked}" @tap="submit">确认预约</button>
+        <button v-else class="primary" :class="{disabled:submitting}" @tap="submit">{{ submitting ? "提交中…" : "确认预约" }}</button>
       </view>
     </template>
   </view>
