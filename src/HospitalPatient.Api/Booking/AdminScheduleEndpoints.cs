@@ -39,6 +39,10 @@ public static class AdminScheduleEndpoints
             {
                 return Results.BadRequest(new { success = false, message = ex.Message });
             }
+            catch (Exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                return Results.BadRequest(new { success = false, message = "文件无法解析，请检查文件格式并使用系统模板。" });
+            }
         });
 
         group.MapPost("/schedules/import/commit", (HttpRequest request, IConfiguration config,
