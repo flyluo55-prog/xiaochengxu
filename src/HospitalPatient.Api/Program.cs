@@ -17,6 +17,7 @@ builder.Services.AddSingleton<ISqlSugarClient>(_ =>
     }));
 
 builder.Services.AddScoped<BookingService>();
+builder.Services.AddScoped<ScheduleImportService>();
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options => options.AddPolicy("PatientMiniApp", policy =>
@@ -31,11 +32,12 @@ app.UseCors("PatientMiniApp");
 app.MapHealthChecks("/health");
 app.MapOpenApi();
 app.MapBookingEndpoints();
+app.MapAdminScheduleEndpoints();
 
 app.MapGet("/", () => Results.Ok(new
 {
     name = "HospitalPatient.Api",
-    version = "1.0.0",
+    version = "1.1.0",
     database = "MySQL",
     orm = "SqlSugar"
 }));
