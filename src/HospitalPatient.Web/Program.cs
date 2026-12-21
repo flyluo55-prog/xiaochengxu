@@ -2,6 +2,9 @@ using System.Diagnostics;
 using HospitalPatient.Application.Integrations;
 using HospitalPatient.Integrations.HIS;
 using HospitalPatient.Web.Components;
+using HospitalPatient.Web.Booking;
+using HospitalPatient.Infrastructure.Booking;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +13,14 @@ builder.Services
     .AddInteractiveServerComponents();
 
 builder.Services.AddHealthChecks();
+var mysqlConnection = builder.Configuration.GetConnectionString("MySql")
+    ?? throw new InvalidOperationException("ConnectionStrings:MySql is not configured.");
+builder.Services.AddDbContext<BookingDbContext>(options =>
+    options.UseMySQL(mysqlConnection));
+builder.Services.AddScoped<BookingService>();
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options => options.AddPolicy("PatientMiniApp", policy =>
+    policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
 builder.Services.AddSingleton<IHisAdapter, MockHisAdapter>();
 
 var app = builder.Build();
@@ -21,10 +32,12 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseCors("PatientMiniApp");
 app.UseAntiforgery();
 app.MapStaticAssets();
 
 app.MapHealthChecks("/health");
+app.MapBookingEndpoints();
 
 var patientApi = app.MapGroup("/api/v1");
 
