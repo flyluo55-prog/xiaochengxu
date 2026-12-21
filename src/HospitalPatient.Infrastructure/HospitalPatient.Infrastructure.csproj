@@ -1,11 +1,1 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-  </PropertyGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\HospitalPatient.Application\HospitalPatient.Application.csproj" />
-    <ProjectReference Include="..\HospitalPatient.Domain\HospitalPatient.Domain.csproj" />
-  </ItemGroup>
-</Project>
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup><ProjectReference Include="..\HospitalPatient.Application\HospitalPatient.Application.csproj"/><ProjectReference Include="..\HospitalPatient.Domain\HospitalPatient.Domain.csproj"/><PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="10.0.0"/></ItemGroup></Project>
