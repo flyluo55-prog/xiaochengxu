@@ -1,0 +1,22 @@
+/* Hospital Patient mini-program design tokens */
+$hospital-primary: #1677ff;
+$hospital-primary-soft: #eef5ff;
+$hospital-primary-deep: #1269dd;
+$hospital-success: #159447;
+$hospital-success-soft: #eaf8ef;
+$hospital-warning: #d96b11;
+$hospital-warning-soft: #fff4e8;
+$hospital-danger: #e34c31;
+$hospital-danger-soft: #fff1ed;
+$hospital-bg: #f5f7fa;
+$hospital-surface: #ffffff;
+$hospital-text: #18212f;
+$hospital-text-secondary: #6f7884;
+$hospital-text-muted: #9299a3;
+$hospital-border: #edf0f3;
+$hospital-radius-sm: 16rpx;
+$hospital-radius-md: 22rpx;
+$hospital-radius-lg: 28rpx;
+$hospital-shadow-card: 0 10rpx 30rpx rgba(31, 58, 89, .05);
+$hospital-page-padding: 28rpx;
+$hospital-safe-bottom: calc(18rpx + env(safe-area-inset-bottom));
