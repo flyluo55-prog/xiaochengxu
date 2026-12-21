@@ -36,14 +36,20 @@ public sealed class ScheduleImportService(ISqlSugarClient db)
         foreach (var raw in rawRows)
         {
             var errors = new List<string>();
-            var department = departments.SingleOrDefault(x => x.Name == raw.Department.Trim());
-            if (department is null)
+            var matchingDepartments = departments.Where(x => x.Name == raw.Department.Trim()).ToList();
+            var department = matchingDepartments.Count == 1 ? matchingDepartments[0] : null;
+            if (matchingDepartments.Count == 0)
                 errors.Add("科室不存在或未启用。");
+            else if (matchingDepartments.Count > 1)
+                errors.Add("科室名称不唯一，请先完善科室数据。");
 
-            var doctor = department is null ? null :
-                doctors.SingleOrDefault(x => x.DepartmentId == department.Id && x.Name == raw.Doctor.Trim());
-            if (doctor is null)
+            var matchingDoctors = department is null ? [] :
+                doctors.Where(x => x.DepartmentId == department.Id && x.Name == raw.Doctor.Trim()).ToList();
+            var doctor = matchingDoctors.Count == 1 ? matchingDoctors[0] : null;
+            if (matchingDoctors.Count == 0)
                 errors.Add("该科室下找不到此医生，或医生未启用。");
+            else if (matchingDoctors.Count > 1)
+                errors.Add("医生姓名不唯一，请先完善医生基础资料。");
 
             if (!DateTime.TryParse(raw.Date, CultureInfo.GetCultureInfo("zh-CN"),
                     DateTimeStyles.None, out var date)
@@ -234,7 +240,15 @@ public sealed class ScheduleImportService(ISqlSugarClient db)
         var rows = new List<RawRow>();
         for (var r = 2; r <= lastRow; r++)
         {
-            string V(int i) => sheet.Cell(r, columns[i]).GetFormattedString().Trim();
+            string V(int i)
+            {
+                var cell = sheet.Cell(r, columns[i]);
+                if (cell.DataType == XLDataType.DateTime && i == 2)
+                    return cell.GetDateTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                if (cell.DataType == XLDataType.DateTime && i is 4 or 5)
+                    return cell.GetDateTime().ToString("HH:mm", CultureInfo.InvariantCulture);
+                return cell.GetFormattedString().Trim();
+            }
             var values = Enumerable.Range(0, 7).Select(V).ToArray();
             if (values.All(string.IsNullOrWhiteSpace)) continue;
             rows.Add(new(r, values[0], values[1], values[2], values[3], values[4], values[5], values[6]));
