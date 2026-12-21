@@ -131,8 +131,7 @@ public sealed class ScheduleImportService(ISqlSugarClient db)
         var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < rows.Count; i++)
         {
-            var row = rows[i]
-        {
+            var row = rows[i];
             if (!doctors.Any(x => x.Id == row.DoctorId))
                 throw new InvalidOperationException($"医生 {row.DoctorId} 不存在或已停用。");
             if (row.VisitDate.Date < DateTime.Today || row.VisitDate.Date > DateTime.Today.AddDays(365))
