@@ -43,7 +43,7 @@ public sealed class ScheduleImportService(ISqlSugarClient db)
             else if (matchingDepartments.Count > 1)
                 errors.Add("科室名称不唯一，请先完善科室数据。");
 
-            var matchingDoctors = department is null ? [] :
+            List<DoctorEntity> matchingDoctors = department is null ? [] :
                 doctors.Where(x => x.DepartmentId == department.Id && x.Name == raw.Doctor.Trim()).ToList();
             var doctor = matchingDoctors.Count == 1 ? matchingDoctors[0] : null;
             if (matchingDoctors.Count == 0)
@@ -99,16 +99,14 @@ public sealed class ScheduleImportService(ISqlSugarClient db)
             var existing = db.Queryable<ScheduleEntity>()
                 .Where(x => x.VisitDate >= validDates.Min() && x.VisitDate <= validDates.Max())
                 .ToList();
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var seenRows = new List<(string DoctorId, DateTime Date, TimeSpan Start, TimeSpan End)>();
             foreach (var row in dateRows)
             {
                 if (row.Errors.Count > 0) continue;
-                var key = $"{row.DoctorId}|{row.Date:yyyy-MM-dd}|{row.Start}|{row.End}";
-                if (!seen.Add(key))
-                    row.Errors.Add("文件内存在重复的医生、日期和时间段。");
-                if (existing.Any(x => x.DoctorId == row.DoctorId && x.VisitDate.Date == row.Date
-                    && x.StartTime == row.Start && x.EndTime == row.End))
-                    row.Errors.Add("数据库中已存在相同医生、日期和时间段的排班。");
+                if (seenRows.Any(x => x.DoctorId == row.DoctorId && x.Date == row.Date
+                    && row.Start < x.End && row.End > x.Start))
+                    row.Errors.Add("文件内存在重复或时间重叠的排班。");
+                seenRows.Add((row.DoctorId, row.Date, row.Start, row.End));
                 if (existing.Any(x => x.DoctorId == row.DoctorId && x.VisitDate.Date == row.Date
                     && row.Start < x.EndTime && row.End > x.StartTime))
                     row.Errors.Add("与数据库中已有排班时间重叠。");
@@ -131,7 +129,9 @@ public sealed class ScheduleImportService(ISqlSugarClient db)
 
         var doctors = db.Queryable<DoctorEntity>().Where(x => x.IsActive).ToList();
         var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var row in rows)
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i]
         {
             if (!doctors.Any(x => x.Id == row.DoctorId))
                 throw new InvalidOperationException($"医生 {row.DoctorId} 不存在或已停用。");
@@ -141,9 +141,16 @@ public sealed class ScheduleImportService(ISqlSugarClient db)
                 throw new InvalidOperationException("号源数量或时间范围无效。");
             if (row.Period is not ("上午" or "下午"))
                 throw new InvalidOperationException("时段值无效。");
+            if (row.Period == "上午" && (row.StartTime < TimeSpan.FromHours(5) || row.EndTime > TimeSpan.FromHours(12)))
+                throw new InvalidOperationException("上午排班时间范围无效。");
+            if (row.Period == "下午" && (row.StartTime < TimeSpan.FromHours(12) || row.EndTime > TimeSpan.FromHours(23)))
+                throw new InvalidOperationException("下午排班时间范围无效。");
             var key = $"{row.DoctorId}|{row.VisitDate:yyyy-MM-dd}|{row.StartTime}|{row.EndTime}";
             if (!keys.Add(key))
                 throw new InvalidOperationException("提交数据中存在重复排班。");
+            if (rows.Take(i).Any(x => x.DoctorId == row.DoctorId && x.VisitDate.Date == row.VisitDate.Date
+                && row.StartTime < x.EndTime && row.EndTime > x.StartTime))
+                throw new InvalidOperationException("提交数据中存在时间重叠的排班。");
         }
 
         db.Ado.BeginTran();
