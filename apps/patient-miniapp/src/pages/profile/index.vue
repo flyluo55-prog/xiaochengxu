@@ -23,7 +23,7 @@ function openAppointments() {
   <view class="page">
     <view class="profile-head">
       <view class="avatar">{{ identity?.maskedPhoneNumber.slice(0,1) || '患' }}</view>
-      <text class="name">{{ identity?.maskedIdentityNo || '未登录' }}</text>
+      <text class="name">{{ identity?.maskedPhoneNumber || '未登录' }}</text>
       <text class="sub">医院预约服务 · 手机号识别</text>
       <button class="edit-button" @tap="logout">退出登录</button>
     </view>
@@ -32,7 +32,7 @@ function openAppointments() {
       <view class="identity-card">
         <view>
           <text class="label">患者手机号</text>
-          <text class="value">{{ identity?.maskedIdentityNo || '未登录' }}</text>
+          <text class="value">{{ identity?.maskedPhoneNumber || '未登录' }}</text>
           <text class="hint">手机号识别，关闭小程序后需重新输入</text>
         </view>
         <text class="arrow">›</text>
