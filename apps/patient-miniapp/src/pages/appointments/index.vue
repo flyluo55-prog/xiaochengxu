@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { getPatientIdentity } from '../../api/patient'
 import ConfirmSheet from '../../components/ConfirmSheet.vue'
 import { cancelAppointment, getAppointments, type AppointmentDto } from '../../api/booking'
@@ -38,7 +39,7 @@ async function confirmCancel() {
     uni.showToast({ title: error instanceof Error ? error.message : '取消预约失败', icon: 'none' })
   }
 }
-onMounted(() => { void load() })
+onShow(() => { void load() })
 </script>
 
 <template>
