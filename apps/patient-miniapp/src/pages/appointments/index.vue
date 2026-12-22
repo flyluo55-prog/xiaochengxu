@@ -65,7 +65,7 @@ onShow(() => { void load() })
           </view>
         </view>
       </view>
-      <view v-else class="empty"><text class="empty-icon">○</text><text class="empty-title">{{ identity ? '暂无'+(active==='全部'?'预约记录':active+'记录') : '请先进行身份证号登录' }}</text><text class="empty-sub">{{ identity ? '切换其他分类查看，或前往预约挂号。' : '输入身份证号码后即可查看预约记录。' }}</text><button @tap="uni.navigateTo({url: identity ? '/pages/registration/index' : '/pages/patient-login/index'})">{{ identity ? '预约挂号' : '身份证号登录' }}</button></view>
+      <view v-else class="empty"><text class="empty-icon">○</text><text class="empty-title">{{ identity ? '暂无'+(active==='全部'?'预约记录':active+'记录') : '请先进行手机号识别' }}</text><text class="empty-sub">{{ identity ? '切换其他分类查看，或前往预约挂号。' : '输入手机号后即可查看预约记录。' }}</text><button @tap="uni.navigateTo({url: identity ? '/pages/registration/index' : '/pages/patient-login/index'})">{{ identity ? '预约挂号' : '手机号识别' }}</button></view>
     </view>
     <ConfirmSheet :visible="!!cancelTarget" title="确认取消预约？" description="取消后号源将释放给其他患者。请确认是否继续。" confirm-text="确认取消" danger @cancel="cancelTarget=null" @confirm="confirmCancel" />
   </view>
