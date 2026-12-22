@@ -8,7 +8,7 @@ const submitting = ref(false)
 
 async function login() {
   const value = phoneNumber.value.trim()
-  if (!/^1[3-9]\\d{9}$/.test(value)) {
+  if (!/^1[3-9]\d{9}$/.test(value)) {
     uni.showToast({ title: '请输入有效的11位手机号码', icon: 'none' })
     return
   }
