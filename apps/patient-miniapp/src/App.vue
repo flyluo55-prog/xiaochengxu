@@ -1,7 +1,12 @@
 <script lang="ts">
 export default {
   onLaunch() {
-    console.info('[HospitalPatient] miniapp launched in mock mode')
+    console.info('[HospitalPatient] patient identity demo mode')
+  },
+  onHide() {
+    // End the in-memory patient session when the mini-program is closed or backgrounded.
+    const patient = require('./api/patient') as typeof import('./api/patient')
+    patient.clearPatientSession()
   }
 }
 </script>
