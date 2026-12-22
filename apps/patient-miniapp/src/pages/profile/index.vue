@@ -29,7 +29,7 @@ function openAppointments() {
     </view>
 
     <view class="body">
-      <view class="identity-card" @tap="editName">
+      <view class="identity-card">
         <view>
           <text class="label">患者身份信息</text>
           <text class="value">{{ identity?.maskedIdentityNo || '未登录' }}</text>
