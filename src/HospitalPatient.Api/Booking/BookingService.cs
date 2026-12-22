@@ -41,13 +41,16 @@ public sealed class BookingService(ISqlSugarClient db)
 
     public (bool Success, string Code, string Message, AppointmentDto? Data) Create(CreateAppointmentRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.PatientId) || string.IsNullOrWhiteSpace(request.ScheduleId))
-            return (false, "VALIDATION_ERROR", "就诊人和号源不能为空。", null);
+        if (string.IsNullOrWhiteSpace(request.PatientId) || request.PatientId.Length > 80
+            || string.IsNullOrWhiteSpace(request.PatientName) || request.PatientName.Trim().Length > 30
+            || string.IsNullOrWhiteSpace(request.ScheduleId))
+            return (false, "VALIDATION_ERROR", "患者标识、患者姓名和号源不能为空；姓名最多 30 个字符。", null);
 
         db.Ado.BeginTran();
         try
         {
             var patientId = request.PatientId.Trim();
+            var patientName = request.PatientName.Trim();
             var duplicated = db.Queryable<AppointmentEntity>()
                 .Any(x => x.PatientId == patientId && x.ScheduleId == request.ScheduleId && x.ActiveKey == "ACTIVE");
             if (duplicated)
@@ -81,6 +84,7 @@ public sealed class BookingService(ISqlSugarClient db)
                 Id = Guid.NewGuid().ToString("N"),
                 AppointmentNo = $"AP{DateTime.UtcNow:yyyyMMddHHmmss}{Random.Shared.Next(1000, 9999)}",
                 PatientId = patientId,
+                PatientName = patientName,
                 ScheduleId = schedule.Id,
                 Status = "Confirmed",
                 ActiveKey = "ACTIVE",
@@ -166,7 +170,7 @@ public sealed class BookingService(ISqlSugarClient db)
         AppointmentEntity appointment, ScheduleEntity schedule,
         DoctorEntity doctor, DepartmentEntity department)
         => new(
-            appointment.Id, appointment.AppointmentNo, appointment.PatientId,
+            appointment.Id, appointment.AppointmentNo, appointment.PatientId, appointment.PatientName,
             department.Name, doctor.Name, schedule.VisitDate.ToString("yyyy-MM-dd"),
             schedule.StartTime.ToString(@"hh\:mm"), department.Location ?? string.Empty,
             schedule.Fee, appointment.Status, appointment.CreatedAtUtc);
