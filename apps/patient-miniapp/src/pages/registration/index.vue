@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onShow } from '@dcloudio/uni-app'
 import { getPatientIdentity, savePatientName } from '../../api/patient'
 import { createAppointment, getDepartments, getDoctors, getSchedules, type DepartmentDto, type DoctorDto, type ScheduleDto } from '../../api/booking'
 
@@ -64,6 +64,7 @@ async function loadSchedules(doctorId: string) {
   selectedSchedule.value = schedules.value.find(x => x.remaining > 0)?.id ?? ''
 }
 onLoad((options) => { void initialize(options?.doctorId) })
+onShow(() => { patientName.value = getPatientIdentity().name })
 function selectCategory(name:string) {
   activeCategory.value=name
   const first = categoryDepartments.value[0]
