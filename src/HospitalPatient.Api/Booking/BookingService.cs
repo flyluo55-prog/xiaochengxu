@@ -56,7 +56,7 @@ public sealed class BookingService(ISqlSugarClient db)
                 db.Ado.RollbackTran();
                 return (false, "PATIENT_NOT_FOUND", "患者档案不存在，请重新输入身份证号码。", null);
             }
-            var patientName = (request.PatientName ?? string.Empty).Trim();
+            var patientName = request.PatientName.Trim();
             if (!string.IsNullOrWhiteSpace(patientName))
             {
                 patient.PatientName = patientName;
