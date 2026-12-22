@@ -111,10 +111,6 @@ public sealed class AppointmentEntity
     public DateTime? CancelledAtUtc { get; set; }
 }
 
-using SqlSugar;
-
-namespace HospitalPatient.Api.Infrastructure;
-
 [SugarTable("patients")]
 public sealed class PatientEntity
 {
