@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import BottomNav from '../../components/BottomNav.vue'
-import { currentPatient } from '../../mock/data'
+import { getPatientIdentity } from '../../api/patient'
+const identity = ref(getPatientIdentity())
+onShow(() => { identity.value = getPatientIdentity() })
 
 const groups = [
   {
@@ -52,20 +56,16 @@ function go(route:string){
     <view class="profile-head">
       <view class="top-row">
         <view class="identity-wrap">
-          <view class="avatar">张</view>
+          <view class="avatar">{{ identity.name.slice(0,1) || '患' }}</view>
           <view class="identity">
-            <view class="name-row"><text class="name">张三</text><text class="verified">已实名</text></view>
-            <text class="phone">138****2618</text>
-            <text class="patient">当前就诊人：{{ currentPatient.name }} · {{ currentPatient.relation }}</text>
+            <view class="name-row"><text class="name">{{ identity.name || '请填写姓名' }}</text></view>
+            <text class="patient">免登录预约 · 本机患者信息</text>
           </view>
         </view>
-        <text class="setting">设置</text>
+        <text class="setting" @tap="uni.navigateTo({url:'/pages/patient-info/index'})">编辑</text>
       </view>
 
-      <view class="account-card">
-        <view><text class="account-label">就诊卡</text><text class="account-value">{{ currentPatient.cardNo }}</text></view>
-        <view><text class="account-label">身份状态</text><text class="account-value success">实名已核验</text></view>
-      </view>
+      <view class="account-card"><view><text class="account-label">患者标识</text><text class="account-value">本机自动生成</text></view><view><text class="account-label">使用方式</text><text class="account-value success">无需登录</text></view></view>
     </view>
 
     <view class="body">
@@ -93,7 +93,7 @@ function go(route:string){
         </view>
       </view>
 
-      <text class="version">患者服务模型 v0.1 · Mock 数据演示</text>
+      <text class="version">患者服务 · 免登录预约模式</text>
     </view>
     <BottomNav active="profile" />
   </view>
