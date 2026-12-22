@@ -1,49 +1,38 @@
-using System.Security.Cryptography;
-using System.Text;
+using System.Text.RegularExpressions;
 using HospitalPatient.Api.Infrastructure;
 using SqlSugar;
 
 namespace HospitalPatient.Api.PatientAuth;
 
-public sealed record PatientLoginRequest(string IdentityNo);
+public sealed record PatientLoginRequest(string PhoneNumber);
 public sealed record PatientLoginDto(
-    string PatientId, string MaskedIdentityNo, string? PatientName,
-    int Gender, string BirthDate, bool IsFirstRegistration);
+    string PatientId, string MaskedPhoneNumber, string? PatientName, bool IsFirstRegistration);
+public sealed record SendSmsCodeRequest(string PhoneNumber);
+public sealed record VerifySmsCodeRequest(string PhoneNumber, string Code);
 
-public sealed class PatientAuthService(ISqlSugarClient db, IConfiguration configuration)
+public sealed class PatientAuthService(ISqlSugarClient db)
 {
-    private static readonly int[] Weights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2];
-    private const string CheckCodes = "10X98765432";
+    private static readonly Regex PhonePattern = new(@"^1[3-9]\\d{9}$", RegexOptions.Compiled);
 
-    public (bool Success, string Message, PatientLoginDto? Data) Login(string? identityNo)
+    public (bool Success, string Message, PatientLoginDto? Data) Login(string? phoneNumber)
     {
-        var normalized = (identityNo ?? string.Empty).Trim().ToUpperInvariant();
-        if (!IsValidIdentityNo(normalized))
-            return (false, "身份证号码格式或校验位不正确。", null);
+        var phone = (phoneNumber ?? string.Empty).Trim();
+        if (!PhonePattern.IsMatch(phone))
+            return (false, "请输入有效的11位中国大陆手机号码。", null);
 
-        var secret = configuration["PatientIdentity:HashKey"];
-        if (string.IsNullOrWhiteSpace(secret) || Encoding.UTF8.GetByteCount(secret) < 32)
-            throw new InvalidOperationException("请配置 PatientIdentity:HashKey，长度至少 32 个字节。");
-
-        var hash = Convert.ToHexString(HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(normalized)));
-        var patient = db.Queryable<PatientEntity>().First(x => x.IdentityNoHash == hash);
+        var patient = db.Queryable<PatientEntity>().First(x => x.PhoneNumber == phone);
         var firstRegistration = false;
-
         if (patient is null)
         {
-            var birthDate = DateTime.ParseExact(normalized.Substring(6, 8), "yyyyMMdd",
-                System.Globalization.CultureInfo.InvariantCulture);
             patient = new PatientEntity
             {
                 Id = Guid.NewGuid().ToString("N"),
-                IdentityNoHash = hash,
-                IdentityNoMasked = Mask(normalized),
-                Gender = ((normalized[16] - '0') % 2 == 1) ? 1 : 2,
-                BirthDate = birthDate,
+                PhoneNumber = phone,
+                PatientName = null,
                 CreatedAtUtc = DateTime.UtcNow,
-                UpdatedAtUtc = DateTime.UtcNow
+                UpdatedAtUtc = DateTime.UtcNow,
+                IsActive = true
             };
-
             try
             {
                 db.Insertable(patient).ExecuteCommand();
@@ -51,29 +40,22 @@ public sealed class PatientAuthService(ISqlSugarClient db, IConfiguration config
             }
             catch
             {
-                // Concurrent first logins may race on the unique HMAC index.
-                patient = db.Queryable<PatientEntity>().First(x => x.IdentityNoHash == hash);
+                // Concurrent first logins may race on the unique phone index.
+                patient = db.Queryable<PatientEntity>().First(x => x.PhoneNumber == phone);
                 if (patient is null) throw;
             }
         }
 
-        return (true, "识别成功。当前为开发阶段的身份证号识别，不代表本人身份已核验。",
-            new PatientLoginDto(patient.Id, patient.IdentityNoMasked, patient.PatientName,
-                patient.Gender, patient.BirthDate.ToString("yyyy-MM-dd"), firstRegistration));
+        if (!patient.IsActive)
+            return (false, "该患者档案已停用，请联系医院工作人员。", null);
+
+        return (true, firstRegistration ? "患者档案已自动创建。当前为开发阶段手机号识别，尚未验证号码归属。" : "识别成功。当前为开发阶段手机号识别，尚未验证号码归属。",
+            new PatientLoginDto(patient.Id, MaskPhone(phone), patient.PatientName, firstRegistration));
     }
 
-    public static bool IsValidIdentityNo(string value)
-    {
-        if (value.Length != 18 || !value[..17].All(char.IsAsciiDigit)) return false;
-        if (!(char.IsAsciiDigit(value[17]) || value[17] == 'X')) return false;
-        if (!DateTime.TryParseExact(value.Substring(6, 8), "yyyyMMdd",
-            System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.None, out var birthDate)) return false;
-        if (birthDate.Date > DateTime.Today || birthDate.Year < 1900) return false;
-        var sum = 0;
-        for (var i = 0; i < 17; i++) sum += (value[i] - '0') * Weights[i];
-        return CheckCodes[sum % 11] == value[17];
-    }
+    public static bool IsValidPhoneNumber(string? phoneNumber)
+        => !string.IsNullOrWhiteSpace(phoneNumber) && PhonePattern.IsMatch(phoneNumber.Trim());
 
-    private static string Mask(string value) => value[..3] + "***********" + value[^4..];
+    private static string MaskPhone(string phone)
+        => phone.Length == 11 ? phone[..3] + "****" + phone[^4..] : string.Empty;
 }
