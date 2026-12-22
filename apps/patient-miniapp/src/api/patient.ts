@@ -18,6 +18,10 @@ export function setPatientSession(session: PatientSession): void {
   currentSession = session
 }
 
+export function updatePatientName(name: string): void {
+  if (currentSession) currentSession.patientName = name.trim()
+}
+
 export function clearPatientSession(): void {
   currentSession = null
 }
