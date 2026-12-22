@@ -1,5 +1,6 @@
 {
   "pages": [
+    { "path": "pages/patient-login/index", "style": { "navigationBarTitleText": "身份证号登录" } },
     { "path": "pages/home/index", "style": { "navigationBarTitleText": "患者服务", "navigationStyle": "custom" } },
     { "path": "pages/medical/index", "style": { "navigationBarTitleText": "就医服务" } },
     { "path": "pages/messages/index", "style": { "navigationBarTitleText": "消息" } },
