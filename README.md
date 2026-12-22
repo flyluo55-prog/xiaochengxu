@@ -36,7 +36,8 @@ src/
   HospitalPatient.Infrastructure/
   HospitalPatient.Integrations/
 deploy/mysql/
-  001_booking_schema.sql            # 当前四张核心业务表结构及演示数据
+  001_booking_schema.sql            # 新环境初始化结构及演示数据
+  002_add_patient_name.sql          # 已有数据库增加预约患者姓名
 docs/
   SCHEDULE_IMPORT.md
 ```
@@ -52,6 +53,13 @@ docs/
 
 导入排班时新增 `doctor_schedules` 记录，`booked_count=0`、`status=Available`、`fee=0`。本阶段不提供支付、退款或收费接口。
 
+
+## 患者端免登录预约
+
+当前患者端不做账号注册、密码、短信或微信授权。首次预约时患者填写姓名，系统在小程序本机存储中生成并保存匿名患者标识；预约时将患者标识、姓名和排班 ID 发送给 API，预约记录保存患者姓名，后续使用同一设备可按匿名标识查询和取消自己的预约。患者姓名可在「我的 → 编辑」中修改。
+
+该模式仅用于当前开发/演示阶段，不构成身份认证。清除小程序缓存或更换设备后无法自动找回原匿名标识；当前公开 API 也不能防止他人伪造标识查询记录。真实医院上线前必须增加实名核验、身份认证或安全的预约凭证查询机制，并限制敏感数据访问。
+
 ## 本地启动
 
 ### 1. 初始化 MySQL
@@ -62,7 +70,7 @@ docs/
 deploy/mysql/001_booking_schema.sql
 ```
 
-然后在 API 环境变量或安全配置中设置数据库连接字符串。不要将真实密码提交到 Git。
+如果是全新数据库，执行 `001_booking_schema.sql`。如果数据库已经按旧版本创建，只需额外执行一次 `002_add_patient_name.sql`，不要重新执行会影响已有结构的数据初始化操作。然后在 API 环境变量或安全配置中设置数据库连接字符串。不要将真实密码提交到 Git。
 
 ### 2. 启动独立 API
 
