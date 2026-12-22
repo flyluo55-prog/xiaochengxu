@@ -8,7 +8,7 @@ const submitting = ref(false)
 
 async function login() {
   const value = identityNo.value.trim().toUpperCase()
-  if (!/^\\d{17}[\\dX]$/.test(value)) {
+  if (!/^\d{17}[\dX]$/.test(value)) {
     uni.showToast({ title: '请输入正确的18位身份证号码', icon: 'none' })
     return
   }
