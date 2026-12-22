@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { getPatientSession, clearPatientSession } from '../../api/patient'
 
 const session = getPatientSession()
-const genderText = computed(() => session?.gender === 1 ? '男' : session?.gender === 2 ? '女' : '未知')
 function logout() {
   clearPatientSession()
   uni.reLaunch({ url: '/pages/patient-login/index' })
@@ -13,11 +11,10 @@ function logout() {
 <template>
   <view class="page">
     <view class="card">
-      <text class="title">患者身份信息</text>
-      <view class="item"><text>身份证号码</text><strong>{{ session?.maskedIdentityNo || '未登录' }}</strong></view>
-      <view class="item"><text>性别（由证件号码推算）</text><strong>{{ genderText }}</strong></view>
-      <view class="item"><text>出生日期（由证件号码推算）</text><strong>{{ session?.birthDate || '-' }}</strong></view>
-      <text class="notice">当前为开发阶段的身份证号识别，未核验操作者身份。请勿输入真实患者信息。</text>
+      <text class="title">患者基本信息</text>
+      <view class="item"><text>手机号码</text><strong>{{ session?.maskedPhoneNumber || '未识别' }}</strong></view>
+      <view class="item"><text>患者姓名</text><strong>{{ session?.patientName || '预约时填写' }}</strong></view>
+      <text class="notice">当前为开发演示模式，仅通过手机号识别患者，未验证号码归属。短信验证码接口已预留，正式使用前需要接入短信服务。</text>
       <button @tap="logout">退出并切换患者</button>
     </view>
   </view>
