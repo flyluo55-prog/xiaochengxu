@@ -1,28 +1,23 @@
-const STORAGE_KEY = 'hospital.patient.identity'
-
-export interface PatientIdentity {
-  id: string
-  name: string
+export interface PatientSession {
+  patientId: string
+  maskedIdentityNo: string
+  patientName: string
+  gender: number
+  birthDate: string
+  isFirstRegistration: boolean
 }
 
-function createLocalPatientId(): string {
-  return 'local_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 14)
+// Deliberately memory-only: closing/restarting the mini-program requires entering the ID again.
+let currentSession: PatientSession | null = null
+
+export function getPatientSession(): PatientSession | null {
+  return currentSession
 }
 
-/** No login: keep a stable anonymous patient key and display name on this device only. */
-export function getPatientIdentity(): PatientIdentity {
-  const stored = uni.getStorageSync(STORAGE_KEY) as Partial<PatientIdentity> | undefined
-  if (stored?.id && typeof stored.id === 'string') {
-    return { id: stored.id, name: typeof stored.name === 'string' ? stored.name : '' }
-  }
-  const identity = { id: createLocalPatientId(), name: '' }
-  uni.setStorageSync(STORAGE_KEY, identity)
-  return identity
+export function setPatientSession(session: PatientSession): void {
+  currentSession = session
 }
 
-export function savePatientName(name: string): PatientIdentity {
-  const current = getPatientIdentity()
-  const updated = { ...current, name: name.trim() }
-  uni.setStorageSync(STORAGE_KEY, updated)
-  return updated
+export function clearPatientSession(): void {
+  currentSession = null
 }
