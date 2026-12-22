@@ -58,7 +58,7 @@ function go(url:string){ uni.navigateTo({ url }) }
         <view class="avatar">{{ patientSession?.maskedPhoneNumber.slice(0,1) || '患' }}</view>
         <view class="patient-main">
           <text class="patient-label">当前患者</text>
-          <text class="patient-name">{{ patientSession?.maskedIdentityNo || '请登录' }}</text>
+          <text class="patient-name">{{ patientSession?.maskedPhoneNumber || '请登录' }}</text>
         </view>
         <text class="switch">个人中心 ›</text>
       </view>
