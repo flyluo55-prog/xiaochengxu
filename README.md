@@ -6,7 +6,7 @@
 
 | 模块 | 技术 | 职责 |
 |---|---|---|
-| 患者端 | UniApp + Vue 3 + TypeScript | 身份号识别、查询排班、预约、查看预约 |
+| 患者端 | UniApp + Vue 3 + TypeScript | 手机号识别、查询排班、预约、查看预约 |
 | 管理后台 | .NET 10 Blazor Web App | 医院工作人员维护排班、批量导入 |
 | 业务 API | ASP.NET Core WebAPI | 患者端和管理后台业务接口 |
 | ORM | SqlSugar | API 数据访问 |
@@ -21,57 +21,70 @@
 apps/patient-miniapp/                 # UniApp 患者端
 src/HospitalPatient.Api/              # 独立 ASP.NET Core WebAPI + SqlSugar
   Booking/                            # 预约、排班接口
-  PatientAuth/                        # 身份证号识别及患者自动建档
+  PatientAuth/                        # 手机号识别、自动建档及短信接口占位
   Infrastructure/Entities.cs          # SqlSugar 实体
 src/HospitalPatient.Web/              # Blazor 管理后台
 deploy/mysql/
   001_booking_schema.sql               # 新环境初始化业务表
   002_add_patient_name.sql             # 旧数据库增加预约姓名
-  003_create_patients.sql              # 新增患者身份档案表
+  003_create_patients.sql              # 新环境创建手机号患者表
+  004_migrate_patients_to_phone.sql     # 已有身份证患者表迁移为手机号结构
 docs/SCHEDULE_IMPORT.md
 ```
 
-## 患者身份识别（开发方案 A）
+## 患者手机号识别（开发阶段）
 
-患者端启动后首先显示身份证号输入页。输入 18 位中国居民身份证号码并通过校验后：
+患者端启动后首先显示手机号输入页：
 
-1. API 使用服务端 HMAC-SHA256 密钥计算身份证号摘要。
-2. 根据摘要查找患者档案；首次出现则自动创建患者记录。
-3. 患者表保存内部 UUID、身份证号摘要、脱敏身份证号、由证件号推算的出生日期和性别。
-4. 不保存身份证号码原文，也不把身份证号放入 URL。
-5. 小程序只在内存中保存本次运行的患者会话；关闭或切到后台时清除，重新打开需要再次输入。
-6. 预约时填写患者姓名，姓名写入患者档案和预约记录。
+1. 输入 11 位中国大陆手机号，API 校验格式。
+2. API 按手机号查询患者档案；首次出现则自动创建患者记录。
+3. 患者表使用内部 UUID 作为主键，手机号设置唯一索引。
+4. 小程序只在内存中保存本次运行的患者会话；关闭或切到后台时清除，重新打开需要再次输入手机号。
+5. 预约时填写患者姓名，姓名写入患者档案和预约记录。
+6. 预约、排班查询、取消预约等现有功能继续保留。
 
-接口：
+当前手机号仅用于开发阶段的患者识别，不验证号码归属。仅输入手机号不能证明操作者拥有该号码，因此只允许使用虚构测试数据，不能用于真实患者预约记录、病历或检查报告。
 
-- `POST /api/v1/patient/auth/login`：请求体 `{"identityNo":"18位身份证号码"}`，识别或自动注册患者。
+### 患者认证 API
+
+- `POST /api/v1/patient/auth/login`：手机号识别或首次自动注册，请求体 `{"phoneNumber":"13800138000"}`。
+- `POST /api/v1/patient/auth/sms/send`：短信发送接口占位，当前返回 HTTP 501 `SMS_NOT_CONFIGURED`，不会发送短信。
+- `POST /api/v1/patient/auth/sms/verify`：短信验证码校验接口占位，当前返回 HTTP 501 `SMS_NOT_CONFIGURED`。
 - `POST /api/v1/booking/appointments`：预约时提交 `patientId`、`patientName`、`scheduleId`。
 - `GET /api/v1/booking/appointments?patientId=...`：读取预约记录。
 - `DELETE /api/v1/booking/appointments/{id}?patientId=...`：取消预约。
 
-### 非常重要的安全边界
+短信服务暂不接入，不需要配置短信供应商账号或密钥。后续接入时应实现短信服务提供者、验证码存储与过期、频率限制、错误次数限制，并将登录接口升级为手机号 + 短信验证码验证，签发服务端短期会话凭证。
 
-方案 A 仅用于无真实患者数据的本地开发演示。仅输入身份证号码不构成身份认证，任何知道他人身份证号码的人都可能冒用其身份。当前患者预约查询/取消接口使用客户端传入的内部 patientId，也没有真实会话令牌保护，不能用于生产环境或真实患者信息。
+### 安全边界
 
-正式上线前必须改为短信/人工/可信身份源二次核验，使用服务端签发并验证的短期会话令牌，对所有患者数据接口执行服务端授权、频率限制和审计。不要在生产环境收集真实身份证号码。
+当前免验证码手机号识别只是开发便利功能，不是身份认证。知道他人手机号的人可以冒用患者身份；现有预约查询和取消接口仍通过客户端传入 patientId 定位记录，没有服务端会话授权。因此不要在生产环境收集真实患者数据。正式上线前必须接入短信或可信身份核验、服务端会话令牌、患者数据授权、HTTPS、审计及手机号脱敏。
 
-## 数据库
+## 数据库迁移
 
 ### 全新数据库
 
-执行 `deploy/mysql/001_booking_schema.sql`，再执行 `deploy/mysql/003_create_patients.sql`。
+按顺序执行：
 
-### 已有数据库
+1. `deploy/mysql/001_booking_schema.sql`
+2. `deploy/mysql/003_create_patients.sql`
 
-保留现有科室、医生、排班和预约数据。若旧数据库尚未增加预约姓名列，先执行一次 `002_add_patient_name.sql`；然后执行一次 `003_create_patients.sql`。
+### 从旧身份证识别版本升级
 
-旧版匿名 `local_...` 预约记录会保留，但由于历史数据没有经过身份证核验，不能安全地自动映射到新患者档案。
+先备份数据库，再执行：
+
+1. 如旧数据库尚未增加预约姓名列，执行一次 `002_add_patient_name.sql`。
+2. 执行一次 `004_migrate_patients_to_phone.sql`。
+
+迁移会保留原 patients 记录的内部 ID、患者姓名以及全部 appointments 预约记录，不删除预约数据；会删除身份证摘要、脱敏身份证号、性别和出生日期字段，并增加可空手机号和唯一索引。旧患者记录没有可信手机号，手机号保持 NULL，不会被自动分配号码；旧预约仍保留原 patient_id，但不能自动归属到新手机号账号。需要由可信的医院工作流程核对后再补录手机号。
+
+不要在已有数据库上重新执行初始化脚本来代替迁移。004 是一次性迁移脚本，执行前请备份并确认当前表结构。
 
 ## 本地启动
 
 ### 1. 启动 MySQL
 
-确保数据库 `hospital_patient` 已初始化，并已执行对应迁移。
+确保数据库 `hospital_patient` 已初始化，并已执行对应 SQL。
 
 ### 2. 启动 API
 
@@ -80,16 +93,14 @@ PowerShell：
 ```powershell
 $env:ConnectionStrings__MySql = "Server=127.0.0.1;Port=3306;Database=hospital_patient;User=root;Password=你的密码;CharSet=utf8mb4;"
 $env:Admin__ApiKey = "替换为后台随机密钥"
-# HMAC 密钥至少 32 字节，使用随机值并长期保持不变；不要提交真实密钥到 Git。
-$env:PatientIdentity__HashKey = "请设置至少32字节的随机密钥"
 cd src/HospitalPatient.Api
 dotnet restore
 dotnet run
 ```
 
-API 默认开发地址为 `http://localhost:5000`，健康检查为 `/health`，OpenAPI 文档为 `/openapi/v1.json`。
+不再需要 `PatientIdentity__HashKey` 或身份证 HMAC 密钥。
 
-HMAC 密钥一旦更换，既有身份证号摘要将无法重新匹配，除非执行专门的密钥轮换迁移。请妥善备份密钥。
+API 默认开发地址为 `http://localhost:5000`，健康检查为 `/health`，OpenAPI 文档为 `/openapi/v1.json`。
 
 ### 3. 启动管理后台
 
@@ -131,11 +142,12 @@ npm run dev:mp-weixin
 ## 当前开发范围
 
 - [x] 独立 SqlSugar WebAPI
-- [x] 身份证号识别及首次自动创建患者档案（仅开发演示）
-- [x] 患者端每次启动重新输入身份证号
+- [x] 手机号识别及首次自动创建患者档案（仅开发演示）
+- [x] 预留短信发送和验证码校验 API（尚未接入供应商）
+- [x] 患者端每次启动重新输入手机号
 - [x] 患者预约记录查询、取消和姓名保存
 - [x] Blazor 排班管理及 Excel / CSV 导入
-- [ ] 生产级患者身份核验和会话认证
+- [ ] 生产级短信验证和患者会话认证
 - [ ] 管理员身份认证和角色权限
 - [ ] 科室、医生基础资料管理
 - [ ] 排班调整、停诊和操作审计
