@@ -2,13 +2,17 @@
 import { ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import BottomNav from '../../components/BottomNav.vue'
-import { getPatientIdentity } from '../../api/patient'
+import { clearPatientSession, getPatientSession } from '../../api/patient'
 
-const identity = ref(getPatientIdentity())
-onShow(() => { identity.value = getPatientIdentity() })
+const identity = ref(getPatientSession())
+onShow(() => {
+  identity.value = getPatientSession()
+  if (!identity.value) uni.reLaunch({ url: '/pages/patient-login/index' })
+})
 
-function editName() {
-  uni.navigateTo({ url: '/pages/patient-info/index' })
+function logout() {
+  clearPatientSession()
+  uni.reLaunch({ url: '/pages/patient-login/index' })
 }
 function openAppointments() {
   uni.navigateTo({ url: '/pages/appointments/index' })
@@ -18,18 +22,18 @@ function openAppointments() {
 <template>
   <view class="page">
     <view class="profile-head">
-      <view class="avatar">{{ identity.name.slice(0,1) || '患' }}</view>
-      <text class="name">{{ identity.name || '尚未填写姓名' }}</text>
-      <text class="sub">医院预约服务 · 免登录模式</text>
-      <button class="edit-button" @tap="editName">{{ identity.name ? '修改患者姓名' : '填写患者姓名' }}</button>
+      <view class="avatar">{{ identity?.maskedIdentityNo.slice(0,1) || '患' }}</view>
+      <text class="name">{{ identity?.maskedIdentityNo || '未登录' }}</text>
+      <text class="sub">医院预约服务 · 身份证号识别</text>
+      <button class="edit-button" @tap="logout">退出登录</button>
     </view>
 
     <view class="body">
       <view class="identity-card" @tap="editName">
         <view>
-          <text class="label">患者基本信息</text>
-          <text class="value">{{ identity.name || '请先填写姓名' }}</text>
-          <text class="hint">无需注册和登录，姓名保存在当前设备</text>
+          <text class="label">患者身份信息</text>
+          <text class="value">{{ identity?.maskedIdentityNo || '未登录' }}</text>
+          <text class="hint">身份证号识别，关闭小程序后需重新输入</text>
         </view>
         <text class="arrow">›</text>
       </view>
@@ -44,7 +48,7 @@ function openAppointments() {
       </view>
 
       <view class="notice">
-        当前为免登录开发模式。患者标识保存在本设备；清除小程序缓存或更换设备后，可能无法找回此前的预约记录。正式上线前需要增加实名核验和安全的记录访问机制。
+        当前为开发演示模式，仅通过身份证号码识别患者，不能证明操作者是本人。正式上线前必须增加二次身份核验、会话令牌及患者数据访问控制。
       </view>
     </view>
     <BottomNav active="profile" />
