@@ -42,7 +42,7 @@ app.MapAdminScheduleEndpoints();
 app.MapGet("/", () => Results.Ok(new
 {
     name = "HospitalPatient.Api",
-    version = "1.1.0",
+    version = "1.2.0",
     database = "MySQL",
     orm = "SqlSugar"
 }));
