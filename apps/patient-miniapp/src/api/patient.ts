@@ -1,13 +1,11 @@
 export interface PatientSession {
   patientId: string
-  maskedIdentityNo: string
+  maskedPhoneNumber: string
   patientName: string | null
-  gender: number
-  birthDate: string
   isFirstRegistration: boolean
 }
 
-// Deliberately memory-only: closing/restarting the mini-program requires entering the ID again.
+// Memory-only session: re-enter the phone number after the mini-program is closed/backgrounded.
 let currentSession: PatientSession | null = null
 
 export function getPatientSession(): PatientSession | null {
