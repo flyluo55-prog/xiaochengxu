@@ -2,7 +2,7 @@ USE hospital_patient;
 
 CREATE TABLE IF NOT EXISTS patients (
     id varchar(36) NOT NULL PRIMARY KEY,
-    phone_number varchar(20) NULL,
+    phone_number varchar(20) NOT NULL,
     patient_name varchar(80) NULL,
     created_at_utc datetime(6) NOT NULL,
     updated_at_utc datetime(6) NOT NULL,
