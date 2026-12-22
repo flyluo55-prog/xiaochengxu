@@ -1,7 +1,7 @@
 export interface PatientSession {
   patientId: string
   maskedIdentityNo: string
-  patientName: string
+  patientName: string | null
   gender: number
   birthDate: string
   isFirstRegistration: boolean
