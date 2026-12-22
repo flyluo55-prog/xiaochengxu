@@ -1,5 +1,6 @@
 using HospitalPatient.Api.Booking;
 using HospitalPatient.Api.Infrastructure;
+using HospitalPatient.Api.PatientAuth;
 using SqlSugar;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,6 +18,8 @@ builder.Services.AddSingleton<ISqlSugarClient>(_ =>
     }));
 
 builder.Services.AddScoped<BookingService>();
+builder.Services.AddScoped<PatientAuthService>();
+builder.Services.AddPatientLoginRateLimit();
 builder.Services.AddScoped<ScheduleImportService>();
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -29,8 +32,10 @@ builder.Services.AddOpenApi();
 var app = builder.Build();
 
 app.UseCors("PatientMiniApp");
+app.UseRateLimiter();
 app.MapHealthChecks("/health");
 app.MapOpenApi();
+app.MapPatientAuthEndpoints();
 app.MapBookingEndpoints();
 app.MapAdminScheduleEndpoints();
 
