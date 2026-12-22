@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import { getPatientIdentity } from '../../api/patient'
+import { getPatientSession } from '../../api/patient'
 import ConfirmSheet from '../../components/ConfirmSheet.vue'
 import { cancelAppointment, getAppointments, type AppointmentDto } from '../../api/booking'
 
 const tabs = ['全部','待就诊','已完成','已取消']
-const identity = ref(getPatientIdentity())
+const identity = ref(getPatientSession())
 const active = ref('全部')
 const appointments = ref<AppointmentDto[]>([])
 const cancelTarget = ref<string | null>(null)
@@ -22,8 +22,9 @@ function statusOf(a: AppointmentDto) {
 async function load() {
   loading.value = true
   try {
-    identity.value = getPatientIdentity()
-    appointments.value = identity.value.name ? await getAppointments(identity.value.id) : []
+    identity.value = getPatientSession()
+    if (!identity.value) { appointments.value = []; uni.reLaunch({ url: '/pages/patient-login/index' }); return }
+    appointments.value = await getAppointments(identity.value.patientId)
   }
   catch (error) { uni.showToast({ title: error instanceof Error ? error.message : '预约记录加载失败', icon: 'none' }) }
   finally { loading.value = false }
@@ -31,7 +32,7 @@ async function load() {
 async function confirmCancel() {
   if (!cancelTarget.value) return
   try {
-    await cancelAppointment(cancelTarget.value, identity.value.id)
+    await cancelAppointment(cancelTarget.value, identity.value!.patientId)
     cancelTarget.value = null
     uni.showToast({ title: '预约已取消', icon: 'success' })
     await load()
@@ -64,7 +65,7 @@ onShow(() => { void load() })
           </view>
         </view>
       </view>
-      <view v-else class="empty"><text class="empty-icon">○</text><text class="empty-title">{{ identity.name ? '暂无'+(active==='全部'?'预约记录':active+'记录') : '请先填写患者姓名' }}</text><text class="empty-sub">{{ identity.name ? '切换其他分类查看，或前往预约挂号。' : '填写姓名后即可预约，并在本设备查看预约记录。' }}</text><button @tap="uni.navigateTo({url: identity.name ? '/pages/registration/index' : '/pages/patient-info/index'})">{{ identity.name ? '预约挂号' : '填写姓名' }}</button></view>
+      <view v-else class="empty"><text class="empty-icon">○</text><text class="empty-title">{{ identity ? '暂无'+(active==='全部'?'预约记录':active+'记录') : '请先进行身份证号登录' }}</text><text class="empty-sub">{{ identity ? '切换其他分类查看，或前往预约挂号。' : '输入身份证号码后即可查看预约记录。' }}</text><button @tap="uni.navigateTo({url: identity ? '/pages/registration/index' : '/pages/patient-login/index'})">{{ identity ? '预约挂号' : '身份证号登录' }}</button></view>
     </view>
     <ConfirmSheet :visible="!!cancelTarget" title="确认取消预约？" description="取消后号源将释放给其他患者。请确认是否继续。" confirm-text="确认取消" danger @cancel="cancelTarget=null" @confirm="confirmCancel" />
   </view>
