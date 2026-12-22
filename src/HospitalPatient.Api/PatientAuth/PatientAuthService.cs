@@ -12,7 +12,7 @@ public sealed record VerifySmsCodeRequest(string PhoneNumber, string Code);
 
 public sealed class PatientAuthService(ISqlSugarClient db)
 {
-    private static readonly Regex PhonePattern = new(@"^1[3-9]\\d{9}$", RegexOptions.Compiled);
+    private static readonly Regex PhonePattern = new(@"^1[3-9]\d{9}$", RegexOptions.Compiled);
 
     public (bool Success, string Message, PatientLoginDto? Data) Login(string? phoneNumber)
     {
