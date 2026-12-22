@@ -117,24 +117,18 @@ public sealed class PatientEntity
     [SugarColumn(ColumnName = "id", IsPrimaryKey = true, Length = 36)]
     public string Id { get; set; } = string.Empty;
 
-    [SugarColumn(ColumnName = "identity_no_hash", Length = 64, IsNullable = false)]
-    public string IdentityNoHash { get; set; } = string.Empty;
-
-    [SugarColumn(ColumnName = "identity_no_masked", Length = 24, IsNullable = false)]
-    public string IdentityNoMasked { get; set; } = string.Empty;
+    [SugarColumn(ColumnName = "phone_number", Length = 20, IsNullable = true)]
+    public string? PhoneNumber { get; set; }
 
     [SugarColumn(ColumnName = "patient_name", Length = 80, IsNullable = true)]
     public string? PatientName { get; set; }
-
-    [SugarColumn(ColumnName = "gender", ColumnDataType = "tinyint", IsNullable = false)]
-    public int Gender { get; set; }
-
-    [SugarColumn(ColumnName = "birth_date", ColumnDataType = "date", IsNullable = false)]
-    public DateTime BirthDate { get; set; }
 
     [SugarColumn(ColumnName = "created_at_utc", IsNullable = false)]
     public DateTime CreatedAtUtc { get; set; }
 
     [SugarColumn(ColumnName = "updated_at_utc", IsNullable = false)]
     public DateTime UpdatedAtUtc { get; set; }
+
+    [SugarColumn(ColumnName = "is_active", IsNullable = false)]
+    public bool IsActive { get; set; } = true;
 }
