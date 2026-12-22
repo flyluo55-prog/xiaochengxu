@@ -55,7 +55,7 @@ function go(url:string){ uni.navigateTo({ url }) }
       </view>
 
       <view class="patient-pill" @tap="go('/pages/profile/index')">
-        <view class="avatar">{{ patientSession?.maskedIdentityNo.slice(0,1) || '患' }}</view>
+        <view class="avatar">{{ patientSession?.maskedPhoneNumber.slice(0,1) || '患' }}</view>
         <view class="patient-main">
           <text class="patient-label">当前患者</text>
           <text class="patient-name">{{ patientSession?.maskedIdentityNo || '请登录' }}</text>
