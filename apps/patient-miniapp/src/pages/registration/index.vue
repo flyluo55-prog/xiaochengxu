@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
-import { getPatientIdentity, savePatientName } from '../../api/patient'
+import { getPatientSession, updatePatientName } from '../../api/patient'
 import { createAppointment, getDepartments, getDoctors, getSchedules, type DepartmentDto, type DoctorDto, type ScheduleDto } from '../../api/booking'
 
 const step = ref(1)
@@ -15,7 +15,7 @@ const doctors = ref<DoctorDto[]>([])
 const schedules = ref<ScheduleDto[]>([])
 const submitted = ref(false)
 const submitting = ref(false)
-const patientName = ref(getPatientIdentity().name)
+const patientName = ref(getPatientSession()?.patientName ?? '')
 const categoryMap: Record<string,string[]> = {
   '多学科门诊': [], '内科': ['d01','d02','d03'], '外科': ['d04'],
   '妇产科': [], '儿科': [], '老年医学科': [],
@@ -64,7 +64,7 @@ async function loadSchedules(doctorId: string) {
   selectedSchedule.value = schedules.value.find(x => x.remaining > 0)?.id ?? ''
 }
 onLoad((options) => { void initialize(options?.doctorId) })
-onShow(() => { patientName.value = getPatientIdentity().name })
+onShow(() => { patientName.value = getPatientSession()?.patientName ?? '' })
 function selectCategory(name:string) {
   activeCategory.value=name
   const first = categoryDepartments.value[0]
@@ -94,16 +94,18 @@ function next() {
   if(step.value<4) step.value++
 }
 function prev(){ if(step.value>1) step.value-- }
-function changePatient(){ uni.navigateTo({ url:'/pages/patient-info/index' }) }
+function changePatient(){ uni.showToast({ title: '患者身份由身份证号登录确定', icon: 'none' }) }
 async function submit() {
   if (submitting.value) return
   if (!schedule.value) return uni.showToast({title:'请先选择号源',icon:'none'})
   if (!patientName.value.trim()) return uni.showToast({title:'请填写患者姓名',icon:'none'})
   if (patientName.value.trim().length > 30) return uni.showToast({title:'姓名不能超过 30 个字符',icon:'none'})
-  const identity = savePatientName(patientName.value)
+  const identity = getPatientSession()
+  if (!identity) { uni.reLaunch({ url: '/pages/patient-login/index' }); return }
   submitting.value = true
   try {
-    await createAppointment(identity.id, identity.name, schedule.value.id)
+    await createAppointment(identity.patientId, patientName.value.trim(), schedule.value.id)
+    updatePatientName(patientName.value)
     submitted.value = true
     uni.showToast({title:'预约成功',icon:'success'})
   } catch (error) {
@@ -129,7 +131,7 @@ async function submit() {
     </view>
 
     <template v-else>
-      <view class="patient-bar" @tap="changePatient"><view><text class="muted">患者姓名</text><text class="patient-name">{{ patientName || '请填写预约人姓名' }}</text></view><text class="link">修改 ›</text></view>
+      <view class="patient-bar" @tap="changePatient"><view><text class="muted">当前患者身份证</text><text class="patient-name">{{ getPatientSession()?.maskedIdentityNo || '未登录' }}</text></view><text class="link">修改 ›</text></view>
 
       <view class="steps">
         <text :class="{active:step===1}">科室</text><text :class="{active:step===2}">医生</text><text :class="{active:step===3}">号源</text><text :class="{active:step===4}">确认</text>
@@ -175,7 +177,7 @@ async function submit() {
 
       <view v-if="step===4" class="panel">
         <text class="panel-title">确认预约信息</text>
-        <view class="patient-name-field"><text>患者姓名</text><input v-model="patientName" maxlength="30" placeholder="请输入您的真实姓名" /></view>
+        <view class="patient-name-field"><text>就诊人姓名（首次预约填写）</text><input v-model="patientName" maxlength="30" placeholder="请输入您的真实姓名" /></view>
         <view class="confirm-card">
           <view><text>患者姓名</text><strong>{{ patientName || '待填写' }}</strong></view>
           <view><text>科室</text><strong>{{ department?.name }}</strong></view>
