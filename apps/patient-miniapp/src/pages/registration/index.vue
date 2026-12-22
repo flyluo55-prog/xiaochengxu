@@ -135,7 +135,7 @@ async function submit() {
     </view>
 
     <template v-else>
-      <view class="patient-bar" @tap="changePatient"><view><text class="muted">当前患者身份证</text><text class="patient-name">{{ getPatientSession()?.maskedIdentityNo || '未登录' }}</text></view><text class="link">切换患者 ›</text></view>
+      <view class="patient-bar" @tap="changePatient"><view><text class="muted">当前患者手机号</text><text class="patient-name">{{ getPatientSession()?.maskedPhoneNumber || '未登录' }}</text></view><text class="link">切换患者 ›</text></view>
 
       <view class="steps">
         <text :class="{active:step===1}">科室</text><text :class="{active:step===2}">医生</text><text :class="{active:step===3}">号源</text><text :class="{active:step===4}">确认</text>
