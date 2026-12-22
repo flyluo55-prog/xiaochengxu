@@ -1,6 +1,9 @@
 <script lang="ts">
+import { registerFeatureNavigationGuard } from './utils/feature'
+
 export default {
   onLaunch() {
+    registerFeatureNavigationGuard()
     console.info('[HospitalPatient] miniapp launched in mock mode')
   }
 }
