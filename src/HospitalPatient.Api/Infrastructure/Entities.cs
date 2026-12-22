@@ -92,6 +92,9 @@ public sealed class AppointmentEntity
     [SugarColumn(ColumnName = "patient_id", Length = 80)]
     public string PatientId { get; set; } = string.Empty;
 
+    [SugarColumn(ColumnName = "patient_name", Length = 80)]
+    public string PatientName { get; set; } = string.Empty;
+
     [SugarColumn(ColumnName = "schedule_id", Length = 40)]
     public string ScheduleId { get; set; } = string.Empty;
 
