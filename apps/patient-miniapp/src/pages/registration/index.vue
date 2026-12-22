@@ -64,7 +64,11 @@ async function loadSchedules(doctorId: string) {
   selectedSchedule.value = schedules.value.find(x => x.remaining > 0)?.id ?? ''
 }
 onLoad((options) => { void initialize(options?.doctorId) })
-onShow(() => { patientName.value = getPatientSession()?.patientName ?? '' })
+onShow(() => {
+  const session = getPatientSession()
+  if (!session) { uni.reLaunch({ url: '/pages/patient-login/index' }); return }
+  patientName.value = session.patientName ?? ''
+})
 function selectCategory(name:string) {
   activeCategory.value=name
   const first = categoryDepartments.value[0]
