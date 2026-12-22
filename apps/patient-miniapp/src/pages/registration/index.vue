@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
-import { getPatientSession, updatePatientName } from '../../api/patient'
+import { clearPatientSession, getPatientSession, updatePatientName } from '../../api/patient'
 import { createAppointment, getDepartments, getDoctors, getSchedules, type DepartmentDto, type DoctorDto, type ScheduleDto } from '../../api/booking'
 
 const step = ref(1)
@@ -94,7 +94,7 @@ function next() {
   if(step.value<4) step.value++
 }
 function prev(){ if(step.value>1) step.value-- }
-function changePatient(){ uni.showToast({ title: '患者身份由身份证号登录确定', icon: 'none' }) }
+function changePatient(){ clearPatientSession(); uni.reLaunch({ url: '/pages/patient-login/index' }) }
 async function submit() {
   if (submitting.value) return
   if (!schedule.value) return uni.showToast({title:'请先选择号源',icon:'none'})
@@ -131,7 +131,7 @@ async function submit() {
     </view>
 
     <template v-else>
-      <view class="patient-bar" @tap="changePatient"><view><text class="muted">当前患者身份证</text><text class="patient-name">{{ getPatientSession()?.maskedIdentityNo || '未登录' }}</text></view><text class="link">修改 ›</text></view>
+      <view class="patient-bar" @tap="changePatient"><view><text class="muted">当前患者身份证</text><text class="patient-name">{{ getPatientSession()?.maskedIdentityNo || '未登录' }}</text></view><text class="link">切换患者 ›</text></view>
 
       <view class="steps">
         <text :class="{active:step===1}">科室</text><text :class="{active:step===2}">医生</text><text :class="{active:step===3}">号源</text><text :class="{active:step===4}">确认</text>
