@@ -41,16 +41,37 @@ public sealed class BookingService(ISqlSugarClient db)
 
     public (bool Success, string Code, string Message, AppointmentDto? Data) Create(CreateAppointmentRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.PatientId) || request.PatientId.Length > 80
-            || string.IsNullOrWhiteSpace(request.PatientName) || request.PatientName.Trim().Length > 30
-            || string.IsNullOrWhiteSpace(request.ScheduleId))
-            return (false, "VALIDATION_ERROR", "患者标识、患者姓名和号源不能为空；姓名最多 30 个字符。", null);
+        if (string.IsNullOrWhiteSpace(request.PatientId) || request.PatientId.Length > 36
+            || string.IsNullOrWhiteSpace(request.ScheduleId)
+            || (!string.IsNullOrWhiteSpace(request.PatientName) && request.PatientName.Trim().Length > 30))
+            return (false, "VALIDATION_ERROR", "患者标识和号源不能为空；姓名最多 30 个字符。", null);
 
         db.Ado.BeginTran();
         try
         {
             var patientId = request.PatientId.Trim();
-            var patientName = request.PatientName.Trim();
+            var patient = db.Queryable<PatientEntity>().First(x => x.Id == patientId);
+            if (patient is null)
+            {
+                db.Ado.RollbackTran();
+                return (false, "PATIENT_NOT_FOUND", "患者档案不存在，请重新输入身份证号码。", null);
+            }
+            var patientName = (request.PatientName ?? string.Empty).Trim();
+            if (!string.IsNullOrWhiteSpace(patientName))
+            {
+                patient.PatientName = patientName;
+                patient.UpdatedAtUtc = DateTime.UtcNow;
+                db.Updateable(patient).ExecuteCommand();
+            }
+            else
+            {
+                patientName = patient.PatientName ?? string.Empty;
+            }
+            if (string.IsNullOrWhiteSpace(patientName))
+            {
+                db.Ado.RollbackTran();
+                return (false, "PATIENT_NAME_REQUIRED", "请在预约确认时填写患者姓名。", null);
+            }
             var duplicated = db.Queryable<AppointmentEntity>()
                 .Any(x => x.PatientId == patientId && x.ScheduleId == request.ScheduleId && x.ActiveKey == "ACTIVE");
             if (duplicated)
