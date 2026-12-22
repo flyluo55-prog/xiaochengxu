@@ -2,11 +2,17 @@
 import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import BottomNav from '../../components/BottomNav.vue'
-import { currentPatient, todayAppointment } from '../../mock/data'
+import { todayAppointment } from '../../mock/data'
+import { getPatientSession } from '../../api/patient'
 import { getMockScenario } from '../../mock/scenarios'
 
 const scenario = ref(getMockScenario())
-onShow(() => { scenario.value = getMockScenario() })
+const patientSession = ref(getPatientSession())
+onShow(() => {
+  patientSession.value = getPatientSession()
+  if (!patientSession.value) { uni.reLaunch({ url: '/pages/patient-login/index' }); return }
+  scenario.value = getMockScenario()
+})
 
 const primaryTask = computed(() => {
   if (scenario.value.key === 'normal') return { tone:'success', label:'今日就诊', title:`${todayAppointment.department} · ${todayAppointment.doctor}`, desc:`${todayAppointment.visitTime} · ${todayAppointment.location}`, action:'查看候诊', route:'/pages/queue/index' }
@@ -48,13 +54,13 @@ function go(url:string){ uni.navigateTo({ url }) }
         <view class="msg-btn" @tap="go('/pages/messages/index')">消息</view>
       </view>
 
-      <view class="patient-pill" @tap="go('/pages/patients/index')">
-        <view class="avatar">{{ currentPatient.name.slice(0,1) }}</view>
+      <view class="patient-pill" @tap="go('/pages/profile/index')">
+        <view class="avatar">{{ patientSession?.maskedIdentityNo.slice(0,1) || '患' }}</view>
         <view class="patient-main">
-          <text class="patient-label">当前就诊人</text>
-          <text class="patient-name">{{ currentPatient.name }} · {{ currentPatient.relation }}</text>
+          <text class="patient-label">当前患者</text>
+          <text class="patient-name">{{ patientSession?.maskedIdentityNo || '请登录' }}</text>
         </view>
-        <text class="switch">切换 ›</text>
+        <text class="switch">个人中心 ›</text>
       </view>
     </view>
 
