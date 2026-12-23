@@ -51,3 +51,11 @@ secrets.json
 Thumbs.db
 ~$*
 *~
+
+# Local SQLite and release output
+/data/
+/publish/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*

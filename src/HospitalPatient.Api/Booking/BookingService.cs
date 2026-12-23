@@ -30,7 +30,11 @@ public sealed class BookingService(ISqlSugarClient db)
         var query = db.Queryable<ScheduleEntity>()
             .Where(x => x.DoctorId == doctorId && x.Status == "Available" && x.VisitDate >= today);
         if (date.HasValue)
-            query = query.Where(x => x.VisitDate == date.Value.Date);
+        {
+            var day = date.Value.Date;
+            var next = day.AddDays(1);
+            query = query.Where(x => x.VisitDate >= day && x.VisitDate < next);
+        }
 
         return query.OrderBy(x => x.VisitDate).OrderBy(x => x.StartTime).ToList()
             .Select(x => new ScheduleDto(
@@ -56,7 +60,7 @@ public sealed class BookingService(ISqlSugarClient db)
                 db.Ado.RollbackTran();
                 return (false, "PATIENT_NOT_FOUND", "患者档案不存在，请重新输入手机号。", null);
             }
-            var patientName = request.PatientName.Trim();
+            var patientName = request.PatientName?.Trim() ?? string.Empty;
             if (!string.IsNullOrWhiteSpace(patientName))
             {
                 patient.PatientName = patientName;
