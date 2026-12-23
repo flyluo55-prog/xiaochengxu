@@ -1,8 +1,10 @@
 <script lang="ts">
 import { clearPatientSession } from './api/patient'
+import { registerFeatureNavigationGuard } from './utils/feature'
 
 export default {
   onLaunch() {
+    registerFeatureNavigationGuard()
     console.info('[HospitalPatient] patient identity demo mode')
   },
   onHide() {
