@@ -35,7 +35,7 @@ async function login() {
       <text class="label">手机号码</text>
       <input v-model="phoneNumber" class="phone-input" type="number" maxlength="11" placeholder="请输入11位手机号码" :adjust-position="true" />
       <button class="submit" :loading="submitting" :disabled="submitting" @tap="login">进入患者服务</button>
-      <text class="hint">当前为开发演示模式，仅校验手机号格式，不验证号码归属。短信验证码接口已预留，暂未接入短信服务。请勿输入真实患者手机号。</text>
+      
     </view>
     <text class="footer">正式上线前需接入短信验证，保护患者预约信息。</text>
   </view>

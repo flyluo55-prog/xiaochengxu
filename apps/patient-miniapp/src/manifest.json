@@ -1,14 +1,14 @@
 {
   "name": "医院患者服务",
   "appid": "__UNI__HOSPITALPATIENT",
-  "description": "医院商业级患者服务小程序",
+  "description": "医院患者服务小程序",
   "versionName": "0.1.0",
   "versionCode": "100",
   "transformPx": false,
   "mp-weixin": {
     "appid": "",
     "setting": {
-      "urlCheck": false,
+      "urlCheck": true,
       "es6": true,
       "minified": true
     },

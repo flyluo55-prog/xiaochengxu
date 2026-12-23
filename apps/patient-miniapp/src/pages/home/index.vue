@@ -48,7 +48,7 @@ function go(url:string){ uni.navigateTo({ url }) }
     <view class="hero">
       <view class="topbar">
         <view>
-          <text class="hospital">XX医院</text>
+          <text class="hospital">宿迁市中心人民医院</text>
           <text class="hospital-sub">智慧医疗 · 患者服务</text>
         </view>
         <view class="msg-btn" @tap="go('/pages/messages/index')">消息</view>
