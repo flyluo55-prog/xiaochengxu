@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import BottomNav from '../../components/BottomNav.vue'
+import { showFeatureNotOpen } from '../../utils/feature'
 
 type ServiceItem = {
   title: string
@@ -104,7 +105,7 @@ function iconText(title:string) {
 
 function go(item: ServiceItem) {
   if (item.status === 'planned' || !item.route) {
-    uni.showToast({ title: `${item.title}：功能规划中`, icon: 'none' })
+    showFeatureNotOpen()
     return
   }
   uni.navigateTo({ url: item.route })
