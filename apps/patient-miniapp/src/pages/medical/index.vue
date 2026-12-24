@@ -125,11 +125,6 @@ function go(item: ServiceItem) {
       <view class="quick quick-blue" @tap="uni.navigateTo({url:'/pages/physical-exam/index'})"><text class="quick-title">健康体检</text><text class="quick-sub">在线预约体检</text></view>
     </view>
 
-    <view class="guide-banner" @tap="uni.navigateTo({url:'/pages/search/index'})">
-      <view><text class="guide-title">就诊指引</text><text class="guide-sub">不知道挂哪个科？按症状、科室或医生查找</text></view>
-      <text class="guide-arrow">›</text>
-    </view>
-
     <view class="service-card">
       <view class="tabs">
         <view v-for="group in groups" :key="group.key" class="tab" :class="{active:active===group.key}" @tap="active=group.key">
