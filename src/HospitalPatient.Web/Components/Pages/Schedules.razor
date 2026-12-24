@@ -1,347 +1,82 @@
 @page "/admin/schedules"
-@page "/admin/schedules/import"
 @rendermode InteractiveServer
+@using System.Net.Http.Json
 @inject HttpClient Http
 @inject IConfiguration Configuration
-
-<PageTitle>排班管理 - HospitalPatient</PageTitle>
-
-<div class="page-heading">
-    <div>
-        <p class="eyebrow">Schedule Operations</p>
-        <h1>医生排班管理</h1>
-        <p>统一维护医生出诊日期、时间段与号源容量。当前版本不涉及支付。</p>
-    </div>
-    <a class="primary-action" href="/admin/schedules/import">批量导入排班</a>
-</div>
-
-@if (!string.IsNullOrWhiteSpace(errorMessage))
-{
-    <div class="alert error">@errorMessage</div>
-}
-@if (!string.IsNullOrWhiteSpace(successMessage))
-{
-    <div class="alert success">@successMessage</div>
-}
-
-<div class="panel import-panel">
-    <div class="panel-title">
-        <div>
-            <h2>批量导入排班</h2>
-            <p class="panel-description">上传 Excel（.xlsx）或 CSV 文件，先预览校验结果，再确认写入数据库。</p>
-        </div>
-        <a class="secondary-action" href="/templates/schedule-import-template.csv" download>下载 CSV 模板（Excel 可直接打开）</a>
-    </div>
-
-    <div class="import-guide">
-        <strong>导入流程</strong>
-        <span>① 下载模板并填写</span>
-        <span>② 上传文件并预览</span>
-        <span>③ 修正错误行</span>
-        <span>④ 导入校验通过的数据</span>
-    </div>
-
-    <div class="upload-row">
-        <InputFile OnChange="OnFileSelected" accept=".xlsx,.csv" />
-        <span class="file-name">@(selectedFile?.Name ?? "尚未选择文件")</span>
-        <button class="primary-action" @onclick="PreviewImportAsync" disabled="@(selectedFile is null || busy)">
-            @(busy ? "处理中..." : "上传并预览")
-        </button>
-    </div>
-    <small class="muted">支持 .xlsx / .csv，单文件最大 10 MB；科室和医生名称必须与基础资料完全一致。</small>
-
-    @if (preview is not null)
-    {
-        <div class="preview-summary">
-            <div><span>总行数</span><strong>@preview.TotalRows</strong></div>
-            <div><span>校验通过</span><strong class="text-success">@preview.ValidRows</strong></div>
-            <div><span>存在错误</span><strong class="text-danger">@preview.InvalidRows</strong></div>
-        </div>
-        <div class="table-wrap">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>行号</th><th>科室 / 医生</th><th>出诊日期</th><th>时段</th>
-                        <th>时间</th><th>号源</th><th>校验结果</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var row in preview.Rows)
-                    {
+<PageTitle>科室周期排班 - HospitalPatient</PageTitle>
+<div class="page-heading"><div><p class="eyebrow">Weekly Department Schedule</p><h1>科室周期排班</h1><p>配置内科、外科、妇科、儿科每周上午和下午普通号。系统循环生成未来7天，不绑定医生、不设置人数上限。</p></div></div>
+@if (!string.IsNullOrWhiteSpace(errorMessage)) { <div class="alert error">@errorMessage</div> }
+@if (!string.IsNullOrWhiteSpace(successMessage)) { <div class="alert success">@successMessage</div> }
+<div class="panel">
+    <div class="panel-title"><div><h2>每周开放时段</h2><p class="panel-description">上午 08:00–12:00，下午 14:00–17:30。勾选表示该星期开放。</p></div></div>
+    @if (loading) { <p>正在读取排班规则...</p> }
+    else {
+        @foreach (var dept in departments) {
+            <div class="department-block">
+                <h3>@dept.Name</h3>
+                <div class="table-wrap"><table class="data-table">
+                    <thead><tr><th>星期</th><th>上午普通号</th><th>下午普通号</th></tr></thead>
+                    <tbody>
+                    @for (var day = 1; day <= 7; day++) {
+                        var currentDay = day;
                         <tr>
-                            <td>@row.RowNumber</td>
-                            <td><strong>@row.DoctorName</strong><small>@row.DepartmentName</small></td>
-                            <td>@row.VisitDate</td>
-                            <td>@row.Period</td>
-                            <td>@row.StartTime – @row.EndTime</td>
-                            <td>@row.TotalSlots</td>
-                            <td>
-                                @if (row.IsValid)
-                                {
-                                    <span class="tag success-tag">通过</span>
-                                }
-                                else
-                                {
-                                    <span class="tag danger-tag" title="@string.Join("；", row.Errors)">错误：@string.Join("；", row.Errors)</span>
-                                }
-                            </td>
+                            <td>@WeekNames[day - 1]</td>
+                            <td><label class="rule-check"><input type="checkbox" @bind='GetRule(dept.Id, currentDay, "上午").IsActive' /> 开放 <small>08:00–12:00</small></label></td>
+                            <td><label class="rule-check"><input type="checkbox" @bind='GetRule(dept.Id, currentDay, "下午").IsActive' /> 开放 <small>14:00–17:30</small></label></td>
                         </tr>
                     }
-                </tbody>
-            </table>
-        </div>
-        <div class="preview-actions">
-            <span class="muted">只导入校验通过的行；已存在或时间重叠的排班不会被覆盖。</span>
-            <button class="primary-action" @onclick="CommitImportAsync"
-                    disabled="@(busy || preview.ValidRows == 0)">
-                确认导入 @preview.ValidRows 条
-            </button>
-        </div>
+                    </tbody>
+                </table></div>
+            </div>
+        }
+        <div class="preview-actions"><span class="muted">保存后刷新未来7天未预约的自动排班；已有预约记录不会删除。</span><button class="primary-action" @onclick="SaveAsync" disabled="@saving">@(saving ? "保存中..." : "保存周期排班")</button></div>
     }
 </div>
-
-<div class="panel schedule-panel">
-    <div class="panel-title">
-        <div>
-            <h2>近期排班</h2>
-            <p class="panel-description">查看已导入的排班和号源使用情况。</p>
-        </div>
-        <button class="secondary-action" @onclick="LoadSchedulesAsync" disabled="@busy">刷新</button>
-    </div>
-    <div class="filter-row">
-        <label>开始日期 <input type="date" @bind="fromDate" /></label>
-        <label>结束日期 <input type="date" @bind="toDate" /></label>
-        <button class="secondary-action" @onclick="LoadSchedulesAsync" disabled="@busy">查询</button>
-    </div>
-    @if (schedules.Count == 0)
-    {
-        <div class="empty-inline">暂无排班数据，导入后将在此显示。</div>
-    }
-    else
-    {
-        <div class="table-wrap">
-            <table class="data-table">
-                <thead>
-                    <tr><th>出诊日期</th><th>科室</th><th>医生</th><th>时段</th><th>号源</th><th>已预约</th><th>剩余</th><th>状态</th></tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in schedules)
-                    {
-                        <tr>
-                            <td>@item.VisitDate.ToString("yyyy-MM-dd")</td>
-                            <td>@item.DepartmentName</td>
-                            <td><strong>@item.DoctorName</strong><small>@item.DoctorTitle</small></td>
-                            <td>@item.Period <small>@item.StartTime – @item.EndTime</small></td>
-                            <td>@item.TotalSlots</td>
-                            <td>@item.BookedCount</td>
-                            <td><strong>@item.RemainingSlots</strong></td>
-                            <td><span class="tag success-tag">@item.Status</span></td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
-</div>
-
+<div class="panel"><h2>自动排班说明</h2><ul><li>API 每小时检查一次，并确保未来7天排班存在。</li><li>修改规则时，未预约的自动排班按新规则重建。</li><li>已有预约的排班记录保留，避免影响患者。</li><li>当前仅开放普通号，不指定医生、不限制预约人数。</li></ul></div>
 @code {
-    private const long MaxFileSize = 10 * 1024 * 1024;
-    private IBrowserFile? selectedFile;
-    private ImportPreviewResult? preview;
-    private List<AdminScheduleRow> schedules = [];
-    private DateTime fromDate = DateTime.Today;
-    private DateTime toDate = DateTime.Today.AddDays(30);
-    private bool busy;
-    private string errorMessage = "";
-    private string successMessage = "";
-
+    private static readonly string[] WeekNames = ["周一","周二","周三","周四","周五","周六","周日"];
+    private List<RuleRow> rules = [];
+    private List<DepartmentRow> departments = [];
+    private bool loading = true, saving;
+    private string errorMessage = "", successMessage = "";
     private string AdminKey => Configuration["Admin:ApiKey"] ?? "";
-
-    protected override async Task OnInitializedAsync()
-    {
-        await LoadSchedulesAsync();
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+    private RuleRow GetRule(string id, int day, string period) => rules.First(x => x.DepartmentId == id && x.WeekDay == day && x.Period == period);
+    private async Task LoadAsync() {
+        loading = true;
+        try {
+            using var req = new HttpRequestMessage(HttpMethod.Get, "api/v1/admin/schedule-rules");
+            req.Headers.TryAddWithoutValidation("X-Admin-Key", AdminKey);
+            using var res = await Http.SendAsync(req);
+            var body = await res.Content.ReadFromJsonAsync<ApiEnvelope<List<RuleRow>>>();
+            if (!res.IsSuccessStatusCode || body?.Data is null) throw new InvalidOperationException(body?.Message ?? $"读取失败 HTTP {(int)res.StatusCode}");
+            rules = body.Data;
+            departments = rules.Select(x => new DepartmentRow(x.DepartmentId, x.DepartmentName)).DistinctBy(x => x.Id).ToList();
+        } catch (Exception ex) { errorMessage = ex.Message; }
+        finally { loading = false; }
     }
-
-    private void OnFileSelected(InputFileChangeEventArgs args)
-    {
-        selectedFile = args.File;
-        preview = null;
-        errorMessage = "";
-        successMessage = "";
+    private async Task SaveAsync() {
+        saving = true; errorMessage = ""; successMessage = "";
+        try {
+            using var req = new HttpRequestMessage(HttpMethod.Put, "api/v1/admin/schedule-rules") { Content = JsonContent.Create(new { rules }) };
+            req.Headers.TryAddWithoutValidation("X-Admin-Key", AdminKey);
+            using var res = await Http.SendAsync(req);
+            var body = await res.Content.ReadFromJsonAsync<ApiEnvelope<object>>();
+            if (!res.IsSuccessStatusCode) throw new InvalidOperationException(body?.Message ?? $"保存失败 HTTP {(int)res.StatusCode}");
+            successMessage = body?.Message ?? "保存成功。";
+            await LoadAsync();
+        } catch (Exception ex) { errorMessage = ex.Message; }
+        finally { saving = false; }
     }
-
-    private async Task PreviewImportAsync()
-    {
-        if (selectedFile is null) return;
-        if (string.IsNullOrWhiteSpace(AdminKey))
-        {
-            errorMessage = "后台 API Key 尚未配置。请在 API 与 Web 的环境变量中设置 Admin__ApiKey。";
-            return;
-        }
-
-        busy = true;
-        errorMessage = "";
-        successMessage = "";
-        try
-        {
-            await using var stream = selectedFile.OpenReadStream(MaxFileSize);
-            using var buffer = new MemoryStream();
-            await stream.CopyToAsync(buffer);
-            using var form = new MultipartFormDataContent();
-            form.Add(new ByteArrayContent(buffer.ToArray()), "file", selectedFile.Name);
-            using var request = new HttpRequestMessage(HttpMethod.Post, "api/v1/admin/schedules/import/preview")
-            {
-                Content = form
-            };
-            request.Headers.TryAddWithoutValidation("X-Admin-Key", AdminKey);
-            using var response = await Http.SendAsync(request);
-            var body = await response.Content.ReadFromJsonAsync<ApiEnvelope<ImportPreviewResult>>();
-            if (!response.IsSuccessStatusCode || body?.Data is null)
-            {
-                errorMessage = body?.Message ?? $"导入预览失败（HTTP {(int)response.StatusCode}）。";
-                return;
-            }
-            preview = body.Data;
-        }
-        catch (Exception ex)
-        {
-            errorMessage = ex.Message;
-        }
-        finally
-        {
-            busy = false;
-        }
-    }
-
-    private async Task CommitImportAsync()
-    {
-        if (preview is null || preview.ValidRows == 0) return;
-        busy = true;
-        errorMessage = "";
-        successMessage = "";
-        try
-        {
-            var rows = preview.Rows.Where(x => x.IsValid).Select(x => new ImportCommitRow(
-                x.DoctorId, DateTime.Parse(x.VisitDate), x.Period,
-                TimeSpan.Parse(x.StartTime), TimeSpan.Parse(x.EndTime), x.TotalSlots)).ToList();
-            using var request = new HttpRequestMessage(HttpMethod.Post, "api/v1/admin/schedules/import/commit")
-            {
-                Content = JsonContent.Create(new ImportCommitRequest(rows))
-            };
-            request.Headers.TryAddWithoutValidation("X-Admin-Key", AdminKey);
-            using var response = await Http.SendAsync(request);
-            var body = await response.Content.ReadFromJsonAsync<ApiEnvelope<ImportCommitResult>>();
-            if (!response.IsSuccessStatusCode || body?.Data is null)
-            {
-                errorMessage = body?.Message ?? $"导入失败（HTTP {(int)response.StatusCode}），请重新预览后再试。";
-                return;
-            }
-            successMessage = $"导入成功，共新增 {body.Data.ImportedCount} 条排班。";
-            preview = null;
-            selectedFile = null;
-            await LoadSchedulesAsync();
-        }
-        catch (Exception ex)
-        {
-            errorMessage = ex.Message;
-        }
-        finally
-        {
-            busy = false;
-        }
-    }
-
-    private async Task LoadSchedulesAsync()
-    {
-        if (string.IsNullOrWhiteSpace(AdminKey))
-        {
-            if (string.IsNullOrWhiteSpace(errorMessage))
-                errorMessage = "后台 API Key 尚未配置。请在 API 与 Web 的环境变量中设置 Admin__ApiKey。";
-            return;
-        }
-
-        busy = true;
-        try
-        {
-            var url = $"api/v1/admin/schedules?from={fromDate:yyyy-MM-dd}&to={toDate:yyyy-MM-dd}";
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.TryAddWithoutValidation("X-Admin-Key", AdminKey);
-            using var response = await Http.SendAsync(request);
-            var body = await response.Content.ReadFromJsonAsync<ApiEnvelope<List<AdminScheduleRow>>>();
-            if (!response.IsSuccessStatusCode || body?.Data is null)
-            {
-                errorMessage = body?.Message ?? $"读取排班失败（HTTP {(int)response.StatusCode}）。";
-                return;
-            }
-            schedules = body.Data;
-            errorMessage = "";
-        }
-        catch (Exception ex)
-        {
-            errorMessage = ex.Message;
-        }
-        finally
-        {
-            busy = false;
-        }
-    }
-
-    public sealed class ApiEnvelope<T>
-    {
-        public ApiEnvelope() { }
-        public bool Success { get; set; }
-        public string? Message { get; set; }
-        public T? Data { get; set; }
-    }
-
-    public sealed class ImportPreviewResult
-    {
-        public ImportPreviewResult() { }
-        public int TotalRows { get; set; }
-        public int ValidRows { get; set; }
-        public int InvalidRows { get; set; }
-        public List<ImportPreviewRow> Rows { get; set; } = [];
-    }
-
-    public sealed class ImportPreviewRow
-    {
-        public ImportPreviewRow() { }
-        public int RowNumber { get; set; }
+    private sealed record DepartmentRow(string Id, string Name);
+    private sealed class RuleRow {
+        public string DepartmentId { get; set; } = "";
         public string DepartmentName { get; set; } = "";
-        public string DoctorName { get; set; } = "";
-        public string VisitDate { get; set; } = "";
+        public int WeekDay { get; set; }
         public string Period { get; set; } = "";
         public string StartTime { get; set; } = "";
         public string EndTime { get; set; } = "";
-        public int TotalSlots { get; set; }
-        public string DoctorId { get; set; } = "";
-        public bool IsValid { get; set; }
-        public List<string> Errors { get; set; } = [];
+        public bool IsActive { get; set; }
     }
-
-    private sealed record ImportCommitRow(string DoctorId, DateTime VisitDate, string Period,
-        TimeSpan StartTime, TimeSpan EndTime, int TotalSlots);
-    private sealed record ImportCommitRequest(List<ImportCommitRow> Rows);
-    public sealed class ImportCommitResult
-    {
-        public ImportCommitResult() { }
-        public int ImportedCount { get; set; }
-        public List<string> ScheduleIds { get; set; } = [];
-    }
-    public sealed class AdminScheduleRow
-    {
-        public AdminScheduleRow() { }
-        public string Id { get; set; } = "";
-        public string DepartmentName { get; set; } = "";
-        public string DoctorName { get; set; } = "";
-        public string DoctorTitle { get; set; } = "";
-        public DateTime VisitDate { get; set; }
-        public string Period { get; set; } = "";
-        public TimeSpan StartTime { get; set; }
-        public TimeSpan EndTime { get; set; }
-        public int TotalSlots { get; set; }
-        public int BookedCount { get; set; }
-        public int RemainingSlots { get; set; }
-        public string Status { get; set; } = "";
-    }
+    private sealed class ApiEnvelope<T> { public bool Success { get; set; } public string? Message { get; set; } public T? Data { get; set; } }
 }
