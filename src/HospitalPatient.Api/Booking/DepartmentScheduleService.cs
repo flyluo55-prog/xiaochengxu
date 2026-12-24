@@ -145,7 +145,7 @@ public sealed class DepartmentScheduleService(ISqlSugarClient db)
         return query.OrderBy(x => x.VisitDate).OrderBy(x => x.StartTime).ToList()
             .Select(x => new ScheduleDto(x.Id, department.Id, department.Name,
                 x.VisitDate.ToString("yyyy-MM-dd"), x.Period,
-                $"{x.StartTime:hh\:mm}-{x.EndTime:hh\:mm}", x.Fee, int.MaxValue, x.Status))
+                x.StartTime.ToString(@"hh\:mm") + "-" + x.EndTime.ToString(@"hh\:mm"), x.Fee, int.MaxValue, x.Status))
             .ToList();
     }
 }

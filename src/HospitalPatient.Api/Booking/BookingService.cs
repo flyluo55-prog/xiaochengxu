@@ -142,6 +142,6 @@ public sealed class BookingService(ISqlSugarClient db, DepartmentScheduleService
         => new(appointment.Id, appointment.AppointmentNo, appointment.PatientId, appointment.PatientName,
             department.Name, schedule.DoctorId is null ? "不指定" : "历史医生排班",
             schedule.VisitDate.ToString("yyyy-MM-dd"),
-            $"{schedule.Period} {schedule.StartTime:hh\:mm}-{schedule.EndTime:hh\:mm}",
+            schedule.Period + " " + schedule.StartTime.ToString(@"hh\:mm") + "-" + schedule.EndTime.ToString(@"hh\:mm"),
             department.Location ?? string.Empty, schedule.Fee, appointment.Status, appointment.CreatedAtUtc);
 }
