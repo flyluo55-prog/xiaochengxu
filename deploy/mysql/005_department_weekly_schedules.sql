@@ -3,12 +3,15 @@
 
 USE hospital_patient;
 
--- 将原有四个示例科室调整为当前产品需要的四个科室；其余历史科室停用而不删除。
-UPDATE departments SET name='内科', summary='内科常见疾病诊疗', is_active=1 WHERE id='d01';
-UPDATE departments SET name='外科', summary='外科常见疾病诊疗', is_active=1 WHERE id='d02';
-UPDATE departments SET name='妇科', summary='妇科常见疾病诊疗', is_active=1 WHERE id='d03';
-UPDATE departments SET name='儿科', summary='儿科常见疾病诊疗', is_active=1 WHERE id='d04';
-UPDATE departments SET is_active=0 WHERE id NOT IN ('d01','d02','d03','d04');
+-- 新建四个面向患者的科室，不重命名旧科室，避免历史预约的科室名称被改写。
+INSERT INTO departments(id,name,location,summary,is_active) VALUES
+('dept-internal','内科','门诊楼1层','内科常见疾病诊疗',1),
+('dept-surgery','外科','门诊楼1层','外科常见疾病诊疗',1),
+('dept-gynecology','妇科','门诊楼2层','妇科常见疾病诊疗',1),
+('dept-pediatrics','儿科','门诊楼2层','儿科常见疾病诊疗',1)
+ON DUPLICATE KEY UPDATE name=VALUES(name), summary=VALUES(summary), is_active=1;
+UPDATE departments SET is_active=0
+WHERE id NOT IN ('dept-internal','dept-surgery','dept-gynecology','dept-pediatrics');
 
 -- 允许新排班不关联医生；旧医生排班记录仍保留 DoctorId。
 ALTER TABLE doctor_schedules
@@ -66,7 +69,7 @@ CROSS JOIN (
     UNION ALL
     SELECT '下午', '14:00:00', '17:30:00'
 ) periods
-WHERE d.id IN ('d01','d02','d03','d04')
+WHERE d.id IN ('dept-internal','dept-surgery','dept-gynecology','dept-pediatrics')
   AND NOT EXISTS (
       SELECT 1 FROM department_schedule_rules r
       WHERE r.department_id=d.id AND r.week_day=days.week_day AND r.period=periods.period

@@ -58,7 +58,7 @@
 4. 部署新版 API 和 Blazor。
 5. 重新编译 UniApp 微信小程序。
 
-005 会把 d01–d04 映射为内科、外科、妇科、儿科，停用其他科室但不删除；为 doctor_schedules 增加 department_id 和 schedule_key，并允许 doctor_id 为空；新增每周规则表。旧 appointments 和旧排班记录保留。
+005 会新增四个独立科室 ID（dept-internal、dept-surgery、dept-gynecology、dept-pediatrics），停用旧科室但不删除、不重命名，避免历史预约的科室名称被改写；为 doctor_schedules 增加 department_id 和 schedule_key，并允许 doctor_id 为空；新增每周规则表。旧 appointments、医生资料和旧排班记录保留。
 
 **不要在现有数据库重新执行 001 初始化脚本。** 005 是针对既有表结构的一次性迁移。执行前请检查外键名称是否为 `fk_schedules_doctor`（来自项目原始 001 脚本）。
 
