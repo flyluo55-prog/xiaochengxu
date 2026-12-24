@@ -1,9 +1,11 @@
 {
   "pages": [
+    { "path": "pages/patient-login/index", "style": { "navigationBarTitleText": "手机号识别" } },
     { "path": "pages/home/index", "style": { "navigationBarTitleText": "患者服务", "navigationStyle": "custom" } },
     { "path": "pages/medical/index", "style": { "navigationBarTitleText": "就医服务" } },
     { "path": "pages/messages/index", "style": { "navigationBarTitleText": "消息" } },
     { "path": "pages/profile/index", "style": { "navigationBarTitleText": "我的" } },
+    { "path": "pages/patient-info/index", "style": { "navigationBarTitleText": "患者资料" } },
     { "path": "pages/search/index", "style": { "navigationBarTitleText": "搜索科室与专家" } },
 
     { "path": "pages/registration/index", "style": { "navigationBarTitleText": "预约挂号" } },

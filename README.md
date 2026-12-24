@@ -1,147 +1,99 @@
-# yuyueapp / HospitalPatient
+# HospitalPatient 医院预约挂号系统
 
-医院商业级患者服务平台。
+基于 UniApp 患者端、ASP.NET Core WebAPI、Blazor 管理后台、SqlSugar 和 MySQL 的预约挂号项目。当前阶段提供四个科室的普通号预约，不涉及支付。
 
-## 当前开发策略
+## 技术架构
 
-当前优先完成 **患者微信小程序完整产品模型**，暂不接医院真实接口。
+| 模块 | 技术 | 职责 |
+|---|---|---|
+| 患者端 | UniApp + Vue 3 + TypeScript | 手机号识别、选择科室/日期/时段、预约和预约记录 |
+| 管理后台 | .NET 10 Blazor Web App | 配置科室七天循环排班 |
+| 业务 API | ASP.NET Core WebAPI | 患者预约和周期排班接口 |
+| ORM | SqlSugar | API 数据访问 |
+| 数据库 | MySQL 8 | 患者、科室、医生历史数据、排班和预约 |
 
-阶段目标：
+管理后台只通过 HTTP 调用独立 WebAPI，不直接访问数据库。
 
-```text
-先把产品做完整
-   ↓
-用 Mock 数据跑通全部患者流程
-   ↓
-确认页面 / 交互 / 字段模型
-   ↓
-再逐项接 HIS / LIS / PACS / EMR / PEIS / 票据 / 微信支付
+## 本次科室周期排班方案
+
+- 科室固定为内科、外科、妇科、儿科。
+- 每个科室按星期一至星期日配置上午、下午是否开放。
+- 上午默认 08:00–12:00，下午默认 14:00–17:30。
+- 仅提供普通号，不绑定医生。
+- 不配置每日预约人数上限。
+- 患者端只允许预约今天起未来 7 天（含今天）的排班。
+- API 每小时检查并补齐未来 7 天排班；患者查询排班时也会触发一次幂等补齐。
+- 初始模板为周一至周六上午、下午开放，周日休息。医院可在 Blazor「科室周期排班」页面调整。
+- 修改规则时，尚未预约的自动排班会按新规则重建；已有预约的排班记录保留。
+- 原医生、医生排班及历史预约记录不删除。旧预约继续保留原关联；新周期排班的 doctor_id 为 NULL。
+
+### 患者预约流程
+
+选择科室 → 选择未来7天日期 → 选择上午/下午普通号 → 填写姓名 → 确认预约。患者不需要选择医生。
+
+### 关键 API
+
+- `GET /api/v1/booking/departments`
+- `GET /api/v1/booking/schedules?departmentId=d01&date=yyyy-MM-dd`
+- `POST /api/v1/booking/appointments`
+- `GET /api/v1/booking/appointments?patientId=...`
+- `DELETE /api/v1/booking/appointments/{id}?patientId=...`
+- `GET /api/v1/admin/schedule-rules`（需要 `X-Admin-Key`）
+- `PUT /api/v1/admin/schedule-rules`（需要 `X-Admin-Key`）
+
+## 数据库迁移
+
+### 全新数据库
+
+按顺序执行：
+1. `deploy/mysql/001_booking_schema.sql`
+2. `deploy/mysql/003_create_patients.sql`
+3. `deploy/mysql/005_department_weekly_schedules.sql`
+
+### 已部署的现有数据库
+
+1. 先备份 `hospital_patient`。
+2. 确认此前手机号患者迁移（004）已经完成。
+3. 执行一次 `deploy/mysql/005_department_weekly_schedules.sql`。
+4. 部署新版 API 和 Blazor。
+5. 重新编译 UniApp 微信小程序。
+
+005 会新增四个独立科室 ID（dept-internal、dept-surgery、dept-gynecology、dept-pediatrics），停用旧科室但不删除、不重命名，避免历史预约的科室名称被改写；为 doctor_schedules 增加 department_id 和 schedule_key，并允许 doctor_id 为空；新增每周规则表。旧 appointments、医生资料和旧排班记录保留。
+
+**不要在现有数据库重新执行 001 初始化脚本。** 005 是针对既有表结构的一次性迁移。执行前请检查外键名称是否为 `fk_schedules_doctor`（来自项目原始 001 脚本）。
+
+## 本地启动
+
+### API
+
+```powershell
+$env:ConnectionStrings__MySql = "Server=127.0.0.1;Port=3306;Database=hospital_patient;User=root;Password=你的密码;CharSet=utf8mb4;"
+$env:Admin__ApiKey = "替换为后台随机密钥"
+cd src/HospitalPatient.Api
+dotnet restore
+dotnet run
 ```
 
-这样可以避免一开始被厂商接口限制产品设计，后续接口接入时尽量只替换数据来源，不推翻患者端页面。
+### Blazor 管理后台
 
-## 技术方向
-
-项目采用 **.NET 10 + Blazor 全栈** 作为医院后台与服务端统一技术栈。
-
-- 患者端：UniApp + Vue 3 + TypeScript（微信小程序，后续可扩展 H5）
-- 医院管理后台：.NET 10 Blazor Web App
-- 患者服务 API：ASP.NET Core API，与 Blazor Web App 同一服务宿主
-- 业务层：.NET 10
-- 数据访问：EF Core + SQL Server
-- 缓存：Redis
-- 日志：Serilog
-- 后台任务：Hangfire / Quartz（二选一后定）
-- 接口文档：OpenAPI
-- 医院系统对接：HIS / LIS / PACS / EMR / PEIS / 电子票据适配层
-
-> 微信小程序本身不能直接使用 Blazor，因此患者端继续采用 UniApp；除患者小程序外，医院后台、业务服务、API、数据访问和接口适配均统一使用 .NET。
-
-## 项目组成
-
-```text
-yuyueapp
-├─ apps
-│  └─ patient-miniapp                 # UniApp 患者微信小程序
-├─ src
-│  ├─ HospitalPatient.Web            # Blazor Web App + /api/v1 患者 API
-│  ├─ HospitalPatient.Application    # 应用服务、DTO、业务用例
-│  ├─ HospitalPatient.Domain         # 领域模型、业务规则
-│  ├─ HospitalPatient.Infrastructure # EF Core、Redis、日志、存储等
-│  └─ HospitalPatient.Integrations   # HIS/LIS/PACS/EMR/PEIS/票据适配层
-├─ tests
-├─ docs
-└─ deploy
-```
-
-## 患者端 Mock 模型现状
-
-当前已建立以下页面和模拟数据：
-
-### 一级入口
-
-- 首页
-- 就医
-- 消息
-- 我的
-
-### 就诊前
-
-- 就诊人管理 / 家属切换
-- 预约挂号
-- 我的预约
-- 排队候诊
-- 检查预约
-
-### 就诊中与诊后
-
-- 门急诊缴费
-- 缴费记录
-- 门诊病历
-- 处方用药
-- 检验报告
-- 检查报告
-- 体检报告入口
-- 电子票据
-
-### 健康与便民
-
-- 体检套餐与模拟预约
-- 科室 / 专家
-- 就诊导航
-- 健康科普
-- 消息与医院公告
-- 意见反馈 / 满意度
-
-Mock 数据统一维护在：
-
-```text
-apps/patient-miniapp/src/mock/data.ts
-```
-
-患者端运行说明：
-
-```text
-apps/patient-miniapp/README.md
-```
-
-## Blazor 服务端
-
-当前服务端已有基础骨架和 Mock HIS Adapter，现阶段不作为患者端模型开发的阻塞项。
-
-启动：
-
-```bash
+```powershell
+$env:Admin__ApiKey = "与 API 相同的后台密钥"
+$env:Api__BaseUrl = "http://localhost:5000/"
 cd src/HospitalPatient.Web
 dotnet run
 ```
 
-已有 / 规划接口：
+打开后台的 `/admin/schedules` 配置周期规则。
 
-```text
-GET  /health
-GET  /api/v1/home
-GET  /api/v1/patients
-GET  /api/v1/departments
-GET  /api/v1/doctors
-GET  /api/v1/schedules
-POST /api/v1/appointments
-GET  /api/v1/appointments
+### UniApp
+
+```powershell
+cd apps/patient-miniapp
+npm install
+npm run type-check
+npm run dev:mp-weixin
 ```
 
-后续真实接口统一从：
+## 当前开发边界
 
-```text
-HospitalPatient.Integrations
-```
-
-接入，避免把厂商接口逻辑写进患者端或 Blazor 页面。
-
-## 文档
-
-- [项目总体规划](docs/PROJECT_PLAN.md)
-- [小程序产品模型](docs/MINIAPP_PRODUCT_MODEL.md)
-- [小程序商业功能范围](docs/MINIAPP_FUNCTION_SCOPE.md)
-- [V0.1 开发实施计划](docs/DEVELOPMENT_PLAN.md)
-
-> 当前阶段：患者小程序商业级 Mock 产品模型建设阶段。
+手机号识别仍是开发阶段的简化识别，不是生产级身份认证。正式上线真实患者数据前，必须接入短信或可信身份核验、服务端会话授权、管理员登录与角色权限、审计日志及生产级隐私保护。

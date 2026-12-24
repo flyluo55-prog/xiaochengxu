@@ -1,7 +1,15 @@
 <script lang="ts">
+import { clearPatientSession } from './api/patient'
+import { registerFeatureNavigationGuard } from './utils/feature'
+
 export default {
   onLaunch() {
-    console.info('[HospitalPatient] miniapp launched in mock mode')
+    registerFeatureNavigationGuard()
+    console.info('[HospitalPatient] patient identity demo mode')
+  },
+  onHide() {
+    // End the in-memory patient session when the mini-program is closed or backgrounded.
+    clearPatientSession()
   }
 }
 </script>

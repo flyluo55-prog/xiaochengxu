@@ -2,7 +2,7 @@ name: patient-miniapp-build
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, feature/standalone-sqlsugar-api ]
     paths:
       - 'apps/patient-miniapp/**'
       - '.github/workflows/miniapp-build.yml'

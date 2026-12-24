@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import BottomNav from '../../components/BottomNav.vue'
+import { showFeatureNotOpen } from '../../utils/feature'
 
 type ServiceItem = {
   title: string
@@ -104,7 +105,7 @@ function iconText(title:string) {
 
 function go(item: ServiceItem) {
   if (item.status === 'planned' || !item.route) {
-    uni.showToast({ title: `${item.title}：功能规划中`, icon: 'none' })
+    showFeatureNotOpen()
     return
   }
   uni.navigateTo({ url: item.route })
@@ -122,11 +123,6 @@ function go(item: ServiceItem) {
       <view class="quick quick-purple" @tap="uni.navigateTo({url:'/pages/exam-booking/index'})"><text class="quick-title">便捷开单</text><text class="quick-sub">检查检验预约</text></view>
       <view class="quick quick-green" @tap="uni.navigateTo({url:'/pages/prescriptions/index'})"><text class="quick-title">处方用药</text><text class="quick-sub">查看处方信息</text></view>
       <view class="quick quick-blue" @tap="uni.navigateTo({url:'/pages/physical-exam/index'})"><text class="quick-title">健康体检</text><text class="quick-sub">在线预约体检</text></view>
-    </view>
-
-    <view class="guide-banner" @tap="uni.navigateTo({url:'/pages/search/index'})">
-      <view><text class="guide-title">就诊指引</text><text class="guide-sub">不知道挂哪个科？按症状、科室或医生查找</text></view>
-      <text class="guide-arrow">›</text>
     </view>
 
     <view class="service-card">

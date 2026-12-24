@@ -12,6 +12,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HospitalPatient.Infrastruct
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HospitalPatient.Integrations", "src\HospitalPatient.Integrations\HospitalPatient.Integrations.csproj", "{0AF47641-153D-4F31-936C-E2AB05302C34}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HospitalPatient.Api", "src\HospitalPatient.Api\HospitalPatient.Api.csproj", "{E49B1A91-3D64-4A4D-AB52-5E2D79C4F1B8}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -38,5 +40,9 @@ Global
 		{0AF47641-153D-4F31-936C-E2AB05302C34}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0AF47641-153D-4F31-936C-E2AB05302C34}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0AF47641-153D-4F31-936C-E2AB05302C34}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E49B1A91-3D64-4A4D-AB52-5E2D79C4F1B8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E49B1A91-3D64-4A4D-AB52-5E2D79C4F1B8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E49B1A91-3D64-4A4D-AB52-5E2D79C4F1B8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E49B1A91-3D64-4A4D-AB52-5E2D79C4F1B8}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
